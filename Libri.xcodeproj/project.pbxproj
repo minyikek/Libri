@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		04C1CF8275CB0146E9A2806E /* NotebookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC23308D0110063A23DFC34B /* NotebookView.swift */; };
 		1B9B904FB7695F177E6B58E5 /* systems-sampler.pdf in Resources */ = {isa = PBXBuildFile; fileRef = E030AFB5A6352F9F6799D11F /* systems-sampler.pdf */; };
+		25FC97BB165613B8A607266C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2B2E29ECD55776E4CB3D193D /* Assets.xcassets */; };
 		2F28B40B96391AE54C9F7D98 /* InlineNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6578A5D9AF50E6B19727B4D /* InlineNote.swift */; };
 		37379B197A75F7168A9F9605 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF52889CD15FA93EBCF35FE /* AppModel.swift */; };
 		48FDF142237697D1DCFA6514 /* ReaderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2FCFECCC22B9CC57FF4BE2A /* ReaderModel.swift */; };
@@ -37,6 +38,7 @@
 /* Begin PBXFileReference section */
 		0EF52889CD15FA93EBCF35FE /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		1290D7EE67975CEB5724B7BE /* Libri.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Libri.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		2B2E29ECD55776E4CB3D193D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		52F669641FA5E0905935AA31 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		7238C519E142833FB366DAC7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7F5F6581E49EC84ACDB10BC4 /* PDFKitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFKitView.swift; sourceTree = "<group>"; };
@@ -117,6 +119,7 @@
 		DB65407521CE81B540D88029 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				2B2E29ECD55776E4CB3D193D /* Assets.xcassets */,
 				7238C519E142833FB366DAC7 /* Info.plist */,
 				8E56DE546439D59407AA5C61 /* Shared */,
 			);
@@ -158,6 +161,7 @@
 			buildConfigurationList = 64C6E2D6A4A40D329CA8A4B4 /* Build configuration list for PBXNativeTarget "Libri" */;
 			buildPhases = (
 				2E372A7E8DD7E5E1F4EF133C /* Sources */,
+				2D7DE9EA822C5760F8DF9B06 /* Resources */,
 				CBF79AB43777D8054E076318 /* Frameworks */,
 			);
 			buildRules = (
@@ -213,6 +217,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		2D7DE9EA822C5760F8DF9B06 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				25FC97BB165613B8A607266C /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		630FFCFC54F161083EF9083C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A6A9A"/>
+      <stop offset="1" stop-color="#26385A"/>
+    </linearGradient>
+    <linearGradient id="cover" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F1E4CC"/>
+      <stop offset="1" stop-color="#E4D2B2"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E5E7EB"/>
+      <stop offset="0.5" stop-color="#C3C9D2"/>
+      <stop offset="1" stop-color="#9AA3B0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#0B1426" flood-opacity="0.45"/>
+    </filter>
+    <filter id="pencilShadow" x="-20%" y="-60%" width="140%" height="220%">
+      <feDropShadow dx="14" dy="16" stdDeviation="12" flood-color="#0B1426" flood-opacity="0.40"/>
+    </filter>
+    <clipPath id="squircle"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <rect x="100" y="112" width="824" height="824" rx="185" fill="#000" opacity="0.28" filter="url(#shadow)"/>
+  <g clip-path="url(#squircle)"><g transform="translate(100 100) scale(0.8047)">
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- Notebook -->
+  <g filter="url(#shadow)">
+    <rect x="278" y="186" width="508" height="680" rx="34" fill="#FFFDF7"/>
+    <rect x="262" y="170" width="508" height="680" rx="34" fill="url(#cover)"/>
+  </g>
+  <path d="M262 204 a34 34 0 0 1 34 -34 h40 v680 h-40 a34 34 0 0 1 -34 -34 z" fill="#D9C7A7"/>
+  <rect x="336" y="170" width="6" height="680" fill="#C9B48F"/>
+  <!-- elastic band -->
+  <rect x="704" y="170" width="24" height="680" fill="#2F3B57" opacity="0.88"/>
+  <!-- label -->
+  <rect x="404" y="300" width="250" height="150" rx="16" fill="#FFFDF7"/>
+  <rect x="436" y="338" width="150" height="18" rx="9" fill="#3B82F6" opacity="0.85"/>
+  <rect x="436" y="372" width="186" height="18" rx="9" fill="#FACC15" opacity="0.95"/>
+  <rect x="436" y="406" width="110" height="18" rx="9" fill="#EF4444" opacity="0.85"/>
+  <!-- ribbon bookmark -->
+  <path d="M600 846 h44 v104 l-22 -22 l-22 22 z" fill="#EF4444"/>
+
+  <!-- Pencil, laid diagonally across the notebook -->
+  <g transform="translate(530 560) rotate(-42)">
+    <g filter="url(#pencilShadow)">
+      <path d="M-392 0 L-280 -48 H318 a12 12 0 0 1 12 12 v72 a12 12 0 0 1 -12 12 H-280 Z" fill="#000" opacity="0"/>
+    </g>
+    <g filter="url(#pencilShadow)">
+      <!-- wood cone -->
+      <path d="M-392 0 L-280 -48 L-280 48 Z" fill="#E9C99C"/>
+      <path d="M-280 -48 q-10 16 0 32 q-10 16 0 32 q-10 16 0 32 v-96" fill="#D8B27E"/>
+      <!-- graphite -->
+      <path d="M-392 0 L-350 -18 L-350 18 Z" fill="#334155"/>
+      <!-- body, three facets -->
+      <rect x="-280" y="-48" width="530" height="32" fill="#FDE047"/>
+      <rect x="-280" y="-16" width="530" height="32" fill="#FACC15"/>
+      <rect x="-280" y="16" width="530" height="32" fill="#E5AE0B"/>
+      <!-- ferrule -->
+      <rect x="250" y="-48" width="62" height="96" fill="url(#metal)"/>
+      <rect x="264" y="-48" width="5" height="96" fill="#8B95A5"/>
+      <rect x="293" y="-48" width="5" height="96" fill="#8B95A5"/>
+      <!-- eraser -->
+      <path d="M312 -48 H350 a28 28 0 0 1 28 28 v40 a28 28 0 0 1 -28 28 H312 Z" fill="#F38BA8"/>
+      <path d="M312 16 H372 a28 28 0 0 1 -22 32 H312 Z" fill="#E06C8C"/>
+    </g>
+  </g>
+  </g></g>
+</svg>
