@@ -1,6 +1,6 @@
 # ADR 0001: SwiftUI front end with a Rust core
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR 0002](0002-swift-only.md) on 2026-12-08
 - **Date:** 2026-12-08
 - **Deciders:** Minyi Kek
 
