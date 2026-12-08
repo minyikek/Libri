@@ -231,6 +231,69 @@ final class ReaderTests: XCTestCase {
         XCTAssertTrue(md.contains("libri://open?book=\(book.id.uuidString)&page=5"))
         XCTAssertTrue(md.contains("### Chapter by chapter"))
     }
+    // MARK: Search, tags and filters
+
+    private func indexText(of book: Book) throws {
+        let doc = try XCTUnwrap(PDFDocument(url: app.fileURL(for: book)))
+        let pages = (0..<doc.pageCount).map { doc.page(at: $0)?.string ?? "" }
+        try app.store.indexPageText(bookId: book.id, pages: pages)
+    }
+
+    func testHashtagsInInlineNoteBecomeTags() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("Resilience is a measure", in: view)
+        reader.applyCategory(number: 3) // Question
+        let id = try XCTUnwrap(reader.selectedAnnotationID)
+        reader.saveInlineNote(annotationID: id, text: "How is this measured? #exam #Ch2")
+        XCTAssertEqual(reader.tags(for: id), ["ch2", "exam"])
+        let md = try XCTUnwrap(app.notebookMarkdown(for: book))
+        XCTAssertTrue(md.contains("#ch2 #exam"), "tags carry into the notebook")
+    }
+
+    func testSearchFindsNotesAndBookTextAndFiltersByColourTagAndChapter() throws {
+        let book = try importSample()
+        try indexText(of: book)
+        let (reader, view) = openReader(book)
+        try select("Resilience is a measure", in: view)
+        reader.applyCategory(number: 3) // red Question
+        let question = try XCTUnwrap(reader.selectedAnnotationID)
+        reader.saveInlineNote(annotationID: question, text: "Ask about recovery time #exam")
+        try select("balancing feedback loop", in: view)
+        reader.applyCategory(number: 1) // blue Concept
+        let concept = try XCTUnwrap(reader.selectedAnnotationID)
+        reader.saveInlineNote(annotationID: concept, text: "Thermostat example")
+
+        // Words in a note
+        var r = try app.store.search("recovery")
+        XCTAssertEqual(r.notes.map(\.annotation.id), [question])
+        XCTAssertTrue(r.notes[0].snippet.contains("**recovery**"))
+        // Words only in the book's text
+        r = try app.store.search("stock memory", filter: SearchFilter(bookId: book.id))
+        XCTAssertTrue(r.notes.isEmpty)
+        XCTAssertEqual(r.pages.first?.pageIndex, 0)
+        // Only red questions, no query
+        r = try app.store.search("", filter: SearchFilter(categoryIds: [Category.questionID]))
+        XCTAssertEqual(r.notes.map(\.annotation.id), [question])
+        // By tag
+        r = try app.store.search("", filter: SearchFilter(tagNames: ["exam"]))
+        XCTAssertEqual(r.notes.map(\.annotation.id), [question])
+        // By chapter
+        let chapter = try XCTUnwrap(app.store.annotations(bookId: book.id).first { $0.id == concept }?.chapter)
+        r = try app.store.search("", filter: SearchFilter(bookId: book.id, chapter: chapter))
+        XCTAssertTrue(r.notes.contains { $0.annotation.id == concept })
+        XCTAssertFalse(r.notes.contains { $0.annotation.id == question && $0.annotation.chapter != chapter })
+    }
+
+    func testOpeningABookTextHitSelectsTheMatchedWords() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        app.pendingFindText = "memory of the history"
+        reader.go(to: LibriLink.Target(book: book.id, pageIndex: 0))
+        let selected = try XCTUnwrap(view.currentSelection?.string)
+        XCTAssertTrue(selected.lowercased().contains("memory of the history"))
+        XCTAssertNil(app.pendingFindText)
+    }
 }
 
 private extension PlatformColor {
@@ -244,4 +307,5 @@ private extension PlatformColor {
         return [r, g, b].map { Int(round($0 * 255)) }
         #endif
     }
+
 }

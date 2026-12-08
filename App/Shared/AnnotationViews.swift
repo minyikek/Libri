@@ -64,66 +64,159 @@ struct AnnotationsPanel: View {
     var onJump: () -> Void = {}
     /// iPhone: show only the editor for the tapped highlight.
     var editingOnly = false
-    @State private var filter: String? = nil
+
+    // Filters: colours, a tag, a chapter, and text. Combine them, e.g. red Questions in Chapter 3.
+    @State private var categoryFilter: Set<String> = []
+    @State private var tagFilter: String?
+    @State private var chapterFilter: String?
+    @State private var textFilter = ""
+
+    private var isFiltering: Bool {
+        !categoryFilter.isEmpty || tagFilter != nil || chapterFilter != nil || !textFilter.isEmpty
+    }
+
+    private func matches(_ a: Annotation) -> Bool {
+        if !categoryFilter.isEmpty && !categoryFilter.contains(a.categoryId) { return false }
+        if let tagFilter, !reader.tags(for: a.id).contains(tagFilter) { return false }
+        if let chapterFilter, a.chapter != chapterFilter { return false }
+        let q = textFilter.trimmingCharacters(in: .whitespaces)
+        if !q.isEmpty {
+            let haystack = [a.quote, a.title ?? "", a.note ?? "", reader.tags(for: a.id).joined(separator: " ")]
+                .joined(separator: " ")
+            return q.split(separator: " ").allSatisfy { haystack.localizedCaseInsensitiveContains($0) }
+        }
+        return true
+    }
+
+    private var chapters: [String] {
+        var seen = Set<String>()
+        return reader.annotations.compactMap(\.chapter).filter { seen.insert($0).inserted }
+    }
 
     var body: some View {
         let categories = reader.app.pickerCategories
-        let grouped = Dictionary(grouping: reader.annotations, by: \.categoryId)
+        let visible = reader.annotations.filter(matches)
+        let grouped = Dictionary(grouping: visible, by: \.categoryId)
 
-        List {
-            if let selected = reader.selectedAnnotation {
-                Section("Selected") {
-                    AnnotationEditor(reader: reader, annotation: selected)
+        VStack(spacing: 0) {
+            if !editingOnly && !reader.annotations.isEmpty { filterBar(categories) }
+            List {
+                if let selected = reader.selectedAnnotation {
+                    Section("Selected") {
+                        AnnotationEditor(reader: reader, annotation: selected)
+                    }
                 }
-            }
-            if !editingOnly {
-                if reader.annotations.isEmpty {
-                    ContentUnavailableView("No highlights yet", systemImage: "highlighter",
-                                           description: Text("Select text, then pick a colour.\nBlue = concept, yellow = idea, red = question."))
-                }
-                ForEach(categories) { category in
-                    if let items = grouped[category.id], !items.isEmpty, filter == nil || filter == category.id {
-                        Section {
-                            ForEach(items) { annotation in
-                                AnnotationRow(annotation: annotation, category: category,
-                                              isSelected: annotation.id == reader.selectedAnnotationID)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        reader.go(to: annotation)
-                                        onJump()
-                                    }
-                                    .contextMenu {
-                                        Button("Delete", role: .destructive) { reader.delete(annotation) }
-                                    }
-                            }
-                        } header: {
-                            Label {
-                                Text("\(category.sectionTitle) (\(items.count))")
-                            } icon: {
-                                Circle().fill(Color(hex: category.colorHex)).frame(width: 10, height: 10)
+                if !editingOnly {
+                    if reader.annotations.isEmpty {
+                        ContentUnavailableView("No highlights yet", systemImage: "highlighter",
+                                               description: Text("Select text, then pick a colour.\nBlue = concept, yellow = idea, red = question."))
+                    } else if visible.isEmpty {
+                        ContentUnavailableView {
+                            Label("Nothing matches", systemImage: "line.3.horizontal.decrease.circle")
+                        } actions: {
+                            Button("Clear filters", action: clearFilters)
+                        }
+                    }
+                    ForEach(categories) { category in
+                        if let items = grouped[category.id], !items.isEmpty {
+                            Section {
+                                ForEach(items) { annotation in
+                                    AnnotationRow(annotation: annotation, category: category,
+                                                  tags: reader.tags(for: annotation.id),
+                                                  isSelected: annotation.id == reader.selectedAnnotationID)
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            reader.go(to: annotation)
+                                            onJump()
+                                        }
+                                        .contextMenu {
+                                            Button("Delete", role: .destructive) { reader.delete(annotation) }
+                                        }
+                                }
+                            } header: {
+                                Label {
+                                    Text("\(category.sectionTitle) (\(items.count))")
+                                } icon: {
+                                    Circle().fill(Color(hex: category.colorHex)).frame(width: 10, height: 10)
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        .toolbar {
-            if !editingOnly {
-                Menu {
-                    Button("All") { filter = nil }
-                    ForEach(categories) { c in Button(c.sectionTitle) { filter = c.id } }
-                } label: {
-                    Label("Filter", systemImage: filter == nil ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        .navigationTitle(editingOnly ? "Note" : "Notes")
+    }
+
+    private func clearFilters() {
+        categoryFilter = []
+        tagFilter = nil
+        chapterFilter = nil
+        textFilter = ""
+    }
+
+    private func filterBar(_ categories: [LibriKit.Category]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.secondary)
+                TextField("Filter notes", text: $textFilter)
+                    .textFieldStyle(.plain)
+                if isFiltering {
+                    Button("Clear", action: clearFilters).buttonStyle(.borderless).font(.caption)
                 }
             }
+            HStack(spacing: 5) {
+                ForEach(categories) { c in
+                    let on = categoryFilter.contains(c.id)
+                    Button {
+                        if on { categoryFilter.remove(c.id) } else { categoryFilter.insert(c.id) }
+                    } label: {
+                        Circle().fill(Color(hex: c.colorHex))
+                            .frame(width: 14, height: 14)
+                            .overlay(Circle().strokeBorder(.primary.opacity(on ? 0.9 : 0.12), lineWidth: on ? 2 : 1))
+                            .opacity(categoryFilter.isEmpty || on ? 1 : 0.35)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Only \(c.sectionTitle)")
+                    .accessibilityLabel("Only \(c.sectionTitle)")
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+                Spacer(minLength: 4)
+                let tags = reader.tagsInBook
+                if !tags.isEmpty {
+                    Menu {
+                        Button("Any tag") { tagFilter = nil }
+                        Divider()
+                        ForEach(tags, id: \.self) { t in Button("#\(t)") { tagFilter = t } }
+                    } label: {
+                        Text(tagFilter.map { "#\($0)" } ?? "Tag").lineLimit(1)
+                    }
+                    .fixedSize()
+                    .foregroundStyle(tagFilter == nil ? Color.primary : Color.accentColor)
+                }
+                if chapters.count > 1 {
+                    Menu {
+                        Button("All chapters") { chapterFilter = nil }
+                        Divider()
+                        ForEach(chapters, id: \.self) { c in Button(c) { chapterFilter = c } }
+                    } label: {
+                        Text(chapterFilter ?? "Chapter").lineLimit(1)
+                    }
+                    .fixedSize()
+                    .foregroundStyle(chapterFilter == nil ? Color.primary : Color.accentColor)
+                }
+            }
+            .font(.caption)
         }
-        .navigationTitle(editingOnly ? "Note" : "Notes")
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 }
 
 private struct AnnotationRow: View {
     let annotation: Annotation
     let category: LibriKit.Category
+    var tags: [String] = []
     let isSelected: Bool
 
     var body: some View {
@@ -141,6 +234,11 @@ private struct AnnotationRow: View {
                     .lineLimit(3)
                 if let note = annotation.note, !note.isEmpty {
                     Text(note).font(.callout).lineLimit(3)
+                }
+                if !tags.isEmpty {
+                    Text(tags.map { "#\($0)" }.joined(separator: " "))
+                        .font(.caption)
+                        .foregroundStyle(Color.accentColor)
                 }
                 HStack(spacing: 4) {
                     Image(systemName: category.symbol)
@@ -163,6 +261,7 @@ private struct AnnotationEditor: View {
     let annotation: Annotation
     @State private var title = ""
     @State private var note = ""
+    @State private var tags = ""
 
     var body: some View {
         let category = reader.app.category(id: annotation.categoryId)
@@ -187,6 +286,8 @@ private struct AnnotationEditor: View {
             }
             TextField(noteLabel(for: category.id), text: $note, axis: .vertical)
                 .lineLimit(2...8)
+            TextField("Tags, e.g. exam, chapter-3", text: $tags)
+                .onSubmit(save)
 
             if category.id == Category.questionID || category.id == Category.actionID {
                 Toggle(category.id == Category.questionID ? "Answered" : "Done", isOn: Binding(
@@ -210,10 +311,16 @@ private struct AnnotationEditor: View {
     private func load() {
         title = annotation.title ?? ""
         note = annotation.note ?? ""
+        tags = reader.tags(for: annotation.id).joined(separator: ", ")
+    }
+
+    private var tagList: [String] {
+        tags.split(whereSeparator: { $0 == "," || $0.isWhitespace }).compactMap { Tag.normalize(String($0)) }
     }
 
     private func saveIfChanged() {
-        if clean(title) != annotation.title || clean(note) != annotation.note { save() }
+        if clean(title) != annotation.title || clean(note) != annotation.note
+            || tagList != reader.tags(for: annotation.id) { save() }
     }
 
     private func save() {
@@ -221,6 +328,8 @@ private struct AnnotationEditor: View {
         a.title = clean(title)
         a.note = clean(note)
         reader.update(a)
+        let wanted = tagList + Tag.hashtags(in: note)
+        if wanted != reader.tags(for: annotation.id) { reader.setTags(wanted, for: annotation.id) }
     }
 
     private func clean(_ s: String) -> String? {

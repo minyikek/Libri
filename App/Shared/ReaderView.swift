@@ -133,6 +133,14 @@ private struct ReaderContent: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Button {
+                reader.app.searchRequest = .thisBook
+            } label: {
+                Label("Search", systemImage: "magnifyingglass")
+            }
+            .help("Search this book and your notes (⌘F). All books: ⇧⌘F")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button {
                 reader.togglePanel(.notebook)
             } label: {
                 Label("Notebook", systemImage: "text.book.closed")
@@ -153,6 +161,8 @@ private struct ReaderContent: View {
     private var phoneToolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .bottomBar) {
             Button { sheet = .outline } label: { Label("Contents", systemImage: "list.bullet") }
+            Button { reader.app.searchRequest = .thisBook } label: { Label("Search", systemImage: "magnifyingglass") }
+                .keyboardShortcut("f", modifiers: .command)
             Spacer()
             Text("\(reader.currentPageIndex + 1) / \(reader.document?.pageCount ?? 0)")
                 .font(.footnote.monospacedDigit())

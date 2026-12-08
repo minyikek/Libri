@@ -12,6 +12,8 @@ final class ReaderModel {
     let outline: [OutlineItem]
 
     private(set) var annotations: [Annotation] = []
+    /// Tags of each highlight in this book.
+    private(set) var tagMap: [UUID: [Tag]] = [:]
     /// True while the user has text selected in the PDF (shows the colour palette).
     var hasTextSelection = false
     /// The highlight the user tapped, shown in the palette for recolouring / notes / delete.
@@ -60,6 +62,7 @@ final class ReaderModel {
                 for try await list in store.observeAnnotations(bookId: book.id) {
                     guard let self else { return }
                     self.annotations = list
+                    self.reloadTags()
                     self.redrawHighlights()
                     if !isFirst { self.notebookIsStale = true }
                     isFirst = false
@@ -123,9 +126,27 @@ final class ReaderModel {
         guard let page = document?.page(at: target.pageIndex) else { return }
         if let id = target.annotation, let annotation = annotations.first(where: { $0.id == id }) {
             go(to: annotation)
+        } else if let query = app.pendingFindText, let view = pdfView, let document,
+                  let match = Self.firstMatch(of: query, on: page, in: document) {
+            // A search hit in the book's text: show and select the words that matched.
+            view.go(to: match)
+            view.setCurrentSelection(match, animate: true)
         } else {
             pdfView?.go(to: page)
         }
+        app.pendingFindText = nil
+    }
+
+    /// The first place on `page` where the search words appear (falls back to the first word).
+    static func firstMatch(of query: String, on page: PDFPage, in document: PDFDocument) -> PDFSelection? {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        for candidate in [query] + words where !candidate.isEmpty {
+            if let hit = document.findString(candidate, withOptions: [.caseInsensitive, .diacriticInsensitive])
+                .first(where: { $0.pages.contains(page) }) {
+                return hit
+            }
+        }
+        return nil
     }
 
     func go(to annotation: Annotation) {
@@ -264,6 +285,11 @@ final class ReaderModel {
         guard var a = annotations.first(where: { $0.id == annotationID }) else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let value = trimmed.isEmpty ? nil : trimmed
+        // #tags typed in the note are added to the highlight's tags.
+        let hashtags = Tag.hashtags(in: trimmed)
+        if !hashtags.isEmpty {
+            setTags(tags(for: annotationID) + hashtags, for: annotationID)
+        }
         if a.categoryId == Category.questionID {
             guard a.title != value else { return }
             a.title = value
@@ -272,6 +298,27 @@ final class ReaderModel {
             a.note = value
         }
         save(a)
+    }
+
+    // MARK: Tags
+
+    func reloadTags() {
+        tagMap = (try? app.store.tagMap(bookId: book.id)) ?? [:]
+    }
+
+    func tags(for annotationID: UUID) -> [String] {
+        tagMap[annotationID]?.map(\.name) ?? []
+    }
+
+    /// All tags used in this book, for the filter menu.
+    var tagsInBook: [String] {
+        Array(Set(tagMap.values.flatMap { $0.map(\.name) })).sorted()
+    }
+
+    func setTags(_ names: [String], for annotationID: UUID) {
+        do { try app.store.setTags(names, forAnnotation: annotationID) } catch { app.lastError = error.localizedDescription }
+        reloadTags()
+        notebookIsStale = true
     }
 
     /// The text the note box starts with for an existing highlight.
@@ -304,6 +351,7 @@ final class ReaderModel {
     private func reloadAnnotations() {
         guard let list = try? app.store.annotations(bookId: book.id) else { return }
         annotations = list
+        reloadTags()
         notebookIsStale = true
         redrawHighlights()
     }

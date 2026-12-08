@@ -55,6 +55,10 @@ struct RootView: View {
                     .allowsHitTesting(false)
             }
         }
+        .sheet(item: Binding(get: { app.searchRequest }, set: { app.searchRequest = $0 })) { scope in
+            SearchView(scope: scope, currentBook: selection.flatMap { id in app.books.first { $0.id == id } })
+                .environment(app)
+        }
         .onChange(of: selection) { _, id in storedSelection = id?.uuidString }
         .onChange(of: app.pendingJump) { _, jump in
             if let jump { open(jump.book) }
@@ -138,6 +142,10 @@ private struct SidebarView: View {
         }
         .navigationTitle("Library")
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { app.searchRequest = .allBooks } label: { Label("Search", systemImage: "magnifyingglass") }
+                    .help("Search all books and notes (⇧⌘F)")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button { showImporter = true } label: { Label("Add PDF", systemImage: "plus") }
                     .keyboardShortcut("o", modifiers: .command)

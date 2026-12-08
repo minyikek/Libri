@@ -84,6 +84,38 @@ public final class LibriStore: Sendable {
                 t.add(column: "removedAt", .datetime)
             }
         }
+
+        migrator.registerMigration("v3-search-and-tags") { db in
+            try db.create(table: "tag") { t in
+                t.primaryKey("id", .blob)
+                t.column("name", .text).notNull().unique(onConflict: .ignore).collate(.nocase)
+            }
+            try db.create(table: "annotationTag") { t in
+                t.belongsTo("annotation", onDelete: .cascade).notNull()
+                t.belongsTo("tag", onDelete: .cascade).notNull()
+                t.primaryKey(["annotationId", "tagId"])
+            }
+            // Full-text index of highlights and notes, kept in step with the annotation table.
+            try db.create(virtualTable: "annotationText", using: FTS5()) { t in
+                t.synchronize(withTable: "annotation")
+                t.tokenizer = .unicode61()
+                t.column("quote")
+                t.column("title")
+                t.column("note")
+            }
+            // Full-text index of each book's pages, filled in the background after import.
+            try db.create(virtualTable: "pageText", using: FTS5()) { t in
+                t.tokenizer = .unicode61()
+                t.column("bookId").notIndexed()
+                t.column("pageIndex").notIndexed()
+                t.column("text")
+            }
+            try db.create(table: "pageIndexState") { t in
+                t.primaryKey("bookId", .blob)
+                    .references("book", onDelete: .cascade)
+                t.column("pageCount", .integer).notNull()
+            }
+        }
         return migrator
     }
 
@@ -135,7 +167,12 @@ public final class LibriStore: Sendable {
 
     /// Deletes a book and all of its notes for good.
     public func deleteBook(id: UUID) throws {
-        _ = try writer.write { db in try Book.deleteOne(db, key: id) }
+        try writer.write { db in
+            try db.execute(sql: "DELETE FROM pageText WHERE bookId = ?", arguments: [id.uuidString])
+            try Book.deleteOne(db, key: id)
+            // Tags nobody uses any more.
+            try db.execute(sql: "DELETE FROM tag WHERE id NOT IN (SELECT tagId FROM annotationTag)")
+        }
     }
 
     // MARK: Categories

@@ -18,6 +18,12 @@ struct LibriApp: App {
             SidebarCommands()
             InspectorCommands()
             ReaderCommands()
+            CommandGroup(after: .textEditing) {
+                Button("Search This Book…") { app.searchRequest = .thisBook }
+                    .keyboardShortcut("f", modifiers: .command)
+                Button("Search All Books…") { app.searchRequest = .allBooks }
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
+            }
         }
 
         Settings {

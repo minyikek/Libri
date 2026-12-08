@@ -185,3 +185,83 @@ import Testing
         #expect(out.allSatisfy { abs($0.height - 20 * 0.78) < 0.001 })
     }
 }
+
+@Suite struct SearchAndTagTests {
+    func setup() throws -> (LibriStore, Book, Book) {
+        let store = try LibriStore()
+        let a = Book(title: "Systems", contentHash: "a", fileName: "a.pdf", pageCount: 3)
+        let b = Book(title: "Habits", contentHash: "b", fileName: "b.pdf", pageCount: 2)
+        try store.save(a); try store.save(b)
+        try store.indexPageText(bookId: a.id, pages: ["Stocks and flows", "Feedback loops oscillate with delays", ""])
+        try store.indexPageText(bookId: b.id, pages: ["Habits compound like interest", "Feedback from cues"])
+        return (store, a, b)
+    }
+
+    @Test func findsBookTextAcrossBooksAndInOneBook() throws {
+        let (store, a, b) = try setup()
+        let all = try store.search("feedback")
+        #expect(Set(all.pages.map(\.book.id)) == [a.id, b.id])
+        let one = try store.search("feedb", filter: SearchFilter(bookId: a.id)) // prefix match
+        #expect(one.pages.map(\.pageIndex) == [1])
+        #expect(one.pages.first?.snippet.contains("**Feedback**") == true)
+        #expect(try store.isPageTextIndexed(bookId: a.id))
+    }
+
+    @Test func findsNotesAndFiltersByCategoryChapterAndTag() throws {
+        let (store, a, b) = try setup()
+        let q1 = Annotation(bookId: a.id, categoryId: "question", pageIndex: 2, chapter: "Chapter 3",
+                            rects: [], quote: "why do delays cause overshoot", title: "Overshoot?")
+        let q2 = Annotation(bookId: a.id, categoryId: "question", pageIndex: 0, chapter: "Chapter 1",
+                            rects: [], quote: "what is a stock")
+        let idea = Annotation(bookId: a.id, categoryId: "idea", pageIndex: 2, chapter: "Chapter 3",
+                              rects: [], quote: "delays matter", note: "use in planning")
+        let other = Annotation(bookId: b.id, categoryId: "question", pageIndex: 0, rects: [], quote: "delays again")
+        for x in [q1, q2, idea, other] { try store.save(x) }
+        try store.setTags(["#Exam", "planning"], forAnnotation: q1.id)
+        try store.setTags(["planning"], forAnnotation: idea.id)
+
+        // Text search over quote, title and note
+        #expect(Set(try store.search("delays").notes.map(\.id)) == [q1.id, idea.id, other.id])
+        #expect(try store.search("planning").notes.map(\.id) == [idea.id])
+
+        // "Only red Questions from Chapter 3" — no text needed
+        let red3 = try store.search("", filter: SearchFilter(bookId: a.id, categoryIds: ["question"], chapter: "Chapter 3"))
+        #expect(red3.notes.map(\.id) == [q1.id])
+        #expect(red3.pages.isEmpty)
+
+        // Tags (case-insensitive, any of)
+        #expect(Set(try store.search("", filter: SearchFilter(tagNames: ["PLANNING"])).notes.map(\.id)) == [q1.id, idea.id])
+        #expect(try store.search("", filter: SearchFilter(tagNames: ["exam"])).notes.map(\.id) == [q1.id])
+        #expect(try store.tagMap(bookId: a.id)[q1.id]?.map(\.name) == ["exam", "planning"])
+        #expect(try store.allTags().map(\.name) == ["exam", "planning"])
+
+        // Removing tags cleans up unused ones
+        try store.setTags([], forAnnotation: q1.id)
+        #expect(try store.allTags().map(\.name) == ["planning"])
+    }
+
+    @Test func removedBooksDropOutOfSearch() throws {
+        let (store, a, _) = try setup()
+        try store.save(Annotation(bookId: a.id, categoryId: "idea", pageIndex: 0, rects: [], quote: "stocks"))
+        try store.removeBook(id: a.id)
+        let r = try store.search("stocks")
+        #expect(r.isEmpty)
+        try store.deleteBook(id: a.id)
+        #expect(try store.isPageTextIndexed(bookId: a.id) == false)
+    }
+
+    @Test func hashtagsAreReadFromNotes() {
+        #expect(Tag.hashtags(in: "Compare with #ch2 and #Exam-Prep, not # or #") == ["ch2", "exam-prep"])
+        #expect(Tag.normalize("  #Big Idea ") == "big-idea")
+    }
+}
+
+@Suite struct NotebookTagTests {
+    @Test func tagsAppearAfterEntries() {
+        let book = Book(title: "T", contentHash: "", fileName: "", pageCount: 1)
+        let a = Annotation(bookId: book.id, categoryId: "idea", pageIndex: 0, rects: [], quote: "q")
+        let md = NotebookRenderer.render(book: book, annotations: [a], categories: Category.builtIns,
+                                         tags: [a.id: ["exam", "method"]])
+        #expect(md.contains(") #exam #method"))
+    }
+}

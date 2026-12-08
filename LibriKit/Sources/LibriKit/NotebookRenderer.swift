@@ -10,6 +10,7 @@ public enum NotebookRenderer {
         book: Book,
         annotations: [Annotation],
         categories: [Category],
+        tags: [UUID: [String]] = [:],
         exportedAt: Date = Date(),
         timeZone: TimeZone = .current
     ) -> String {
@@ -44,10 +45,10 @@ public enum NotebookRenderer {
             out.append("")
             switch category.id {
             case Category.questionID:
-                out.append(contentsOf: questionSection(entries, book: book))
+                out.append(contentsOf: questionSection(entries, book: book, tags: tags))
             default:
                 out.append(contentsOf: groupedByChapter(entries) { group in
-                    group.flatMap { entry(for: $0, category: category, book: book) }
+                    group.flatMap { entry(for: $0, category: category, book: book, tags: tags) }
                 })
             }
         }
@@ -124,7 +125,7 @@ public enum NotebookRenderer {
 
     // MARK: Sections
 
-    static func questionSection(_ entries: [Annotation], book: Book) -> [String] {
+    static func questionSection(_ entries: [Annotation], book: Book, tags: [UUID: [String]] = [:]) -> [String] {
         var out: [String] = []
         let needsClarification = entries.filter { !$0.isResolved && isBlank($0.title) }
         let open = entries.filter { !$0.isResolved && !isBlank($0.title) }
@@ -135,7 +136,7 @@ public enum NotebookRenderer {
             for a in needsClarification {
                 var line = "- “\(oneLine(a.quote))”"
                 if let note = clean(a.note) { line += " — \(note)" }
-                line += " — \(pageLink(a, book: book))"
+                line += " — \((pageLink(a, book: book) + tagSuffix(tags[a.id])))"
                 out.append(line)
             }
             out.append("")
@@ -143,7 +144,7 @@ public enum NotebookRenderer {
         if !open.isEmpty {
             out.append("### Open")
             for a in open {
-                out.append("- [ ] \(oneLine(a.title!)) — \(pageLink(a, book: book))")
+                out.append("- [ ] \(oneLine(a.title!)) — \((pageLink(a, book: book) + tagSuffix(tags[a.id])))")
                 out.append("  > \(oneLine(a.quote))")
                 if let note = clean(a.note) { out.append("  \(note)") }
             }
@@ -155,7 +156,7 @@ public enum NotebookRenderer {
                 let q = clean(a.title) ?? "“\(oneLine(a.quote, max: 120))”"
                 var line = "- [x] \(q)"
                 if let note = clean(a.note) { line += " — \(note)" }
-                line += " — \(pageLink(a, book: book))"
+                line += " — \((pageLink(a, book: book) + tagSuffix(tags[a.id])))"
                 out.append(line)
             }
             out.append("")
@@ -163,8 +164,8 @@ public enum NotebookRenderer {
         return out
     }
 
-    static func entry(for a: Annotation, category: Category, book: Book) -> [String] {
-        let link = pageLink(a, book: book)
+    static func entry(for a: Annotation, category: Category, book: Book, tags: [UUID: [String]] = [:]) -> [String] {
+        let link = pageLink(a, book: book) + tagSuffix(tags[a.id])
         switch category.id {
         case Category.conceptID:
             var out = ["### \(conceptName(a))"]
@@ -216,6 +217,12 @@ public enum NotebookRenderer {
 
     static func pageLink(_ a: Annotation, book: Book) -> String {
         "[p. \(a.displayPage)](\(LibriLink.url(book: book.id, pageIndex: a.pageIndex, annotation: a.id).absoluteString))"
+    }
+
+    /// " #exam #method", which Obsidian and similar apps treat as tags.
+    static func tagSuffix(_ tags: [String]?) -> String {
+        guard let tags, !tags.isEmpty else { return "" }
+        return " " + tags.map { "#\($0)" }.joined(separator: " ")
     }
 
     static func conceptName(_ a: Annotation) -> String {

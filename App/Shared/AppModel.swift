@@ -17,6 +17,10 @@ final class AppModel {
 
     /// Where a `libri://` link asked to go, consumed by the reader for that book.
     var pendingJump: LibriLink.Target?
+    /// Words to select when a book-text search result is opened.
+    var pendingFindText: String?
+    /// Set by ⌘F / ⇧⌘F to open the search panel.
+    var searchRequest: SearchScope?
 
     /// The book open in the front window, so the sidebar can show its contents.
     weak var activeReader: ReaderModel?
@@ -64,7 +68,10 @@ final class AppModel {
         let store = store
         tasks.append(Task { [weak self] in
             do {
-                for try await books in store.observeBooks() { self?.books = books }
+                for try await books in store.observeBooks() {
+                    self?.books = books
+                    self?.indexBookTextIfNeeded(books)
+                }
             } catch { self?.lastError = error.localizedDescription }
         })
         tasks.append(Task { [weak self] in
@@ -72,6 +79,34 @@ final class AppModel {
                 for try await categories in store.observeCategories() { self?.categories = categories }
             } catch { self?.lastError = error.localizedDescription }
         })
+    }
+
+    // MARK: Book text index (for search)
+
+    @ObservationIgnored private var indexing: Set<UUID> = []
+    /// Books whose text is still being indexed, for "indexing…" in search.
+    private(set) var booksBeingIndexed = 0
+
+    /// Extracts each new book's page text off the main thread and stores it for full-text search.
+    func indexBookTextIfNeeded(_ books: [Book]) {
+        let store = store
+        for book in books where !indexing.contains(book.id) {
+            guard (try? store.isPageTextIndexed(bookId: book.id)) == false else { continue }
+            indexing.insert(book.id)
+            booksBeingIndexed += 1
+            let url = fileURL(for: book)
+            let id = book.id
+            Task.detached(priority: .utility) {
+                var pages: [String] = []
+                if let document = PDFDocument(url: url) {
+                    for i in 0..<document.pageCount {
+                        pages.append(document.page(at: i)?.string ?? "")
+                    }
+                }
+                if !pages.isEmpty { try? store.indexPageText(bookId: id, pages: pages) }
+                await MainActor.run { [weak self] in self?.booksBeingIndexed -= 1 }
+            }
+        }
     }
 
     // MARK: Categories
@@ -174,7 +209,8 @@ final class AppModel {
 
     func notebookMarkdown(for book: Book) -> String {
         let annotations = (try? store.annotations(bookId: book.id)) ?? []
-        return NotebookRenderer.render(book: book, annotations: annotations, categories: categories)
+        let tags = ((try? store.tagMap(bookId: book.id)) ?? [:]).mapValues { $0.map(\.name) }
+        return NotebookRenderer.render(book: book, annotations: annotations, categories: categories, tags: tags)
     }
 
     func notebookURL(for book: Book) -> URL {
