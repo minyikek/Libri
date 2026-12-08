@@ -145,3 +145,29 @@ import Testing
         #expect(target.book == book.id && target.pageIndex == 41 && target.annotation == id)
     }
 }
+
+@Suite struct HighlightGeometryTests {
+    @Test func neighbouringLinesNoLongerOverlap() {
+        // Two lines of 15pt text, each selection box 20pt tall but only 17pt apart.
+        let line1 = PageRect(x: 72, y: 700, width: 400, height: 20)
+        let line2 = PageRect(x: 72, y: 683, width: 380, height: 20)
+        let out = PageRect.highlightRects([line2, line1])
+        #expect(out.count == 2)
+        #expect(out[0].minY >= out[1].maxY - 0.0001, "top line sits above the next line")
+        #expect(out.allSatisfy { $0.height < 20 })
+    }
+
+    @Test func singleLineIsTrimmedToText() {
+        let out = PageRect.highlightRects([PageRect(x: 0, y: 100, width: 50, height: 20)])
+        #expect(out.count == 1)
+        #expect(abs(out[0].height - 20 * (1 - 0.14 - 0.08)) < 0.001)
+        #expect(abs(out[0].y - (100 + 20 * 0.08)) < 0.001)
+    }
+
+    @Test func sideBySideColumnsAreLeftAlone() {
+        let left = PageRect(x: 50, y: 500, width: 200, height: 20)
+        let right = PageRect(x: 320, y: 495, width: 200, height: 20)
+        let out = PageRect.highlightRects([left, right])
+        #expect(out.allSatisfy { abs($0.height - 20 * 0.78) < 0.001 })
+    }
+}

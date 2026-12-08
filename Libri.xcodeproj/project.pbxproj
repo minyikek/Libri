@@ -35,12 +35,12 @@
 
 /* Begin PBXFileReference section */
 		0EF52889CD15FA93EBCF35FE /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
-		1290D7EE67975CEB5724B7BE /* Libri.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Libri.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1290D7EE67975CEB5724B7BE /* Libri.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Libri.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		52F669641FA5E0905935AA31 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		7238C519E142833FB366DAC7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7F5F6581E49EC84ACDB10BC4 /* PDFKitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFKitView.swift; sourceTree = "<group>"; };
 		8A0A168A49D3C16B940101AC /* LibriApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibriApp.swift; sourceTree = "<group>"; };
-		90EAD100315AFBE998A70952 /* LibriKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LibriKit; path = LibriKit; sourceTree = SOURCE_ROOT; };
+		90EAD100315AFBE998A70952 /* LibriKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LibriKit; sourceTree = SOURCE_ROOT; };
 		90FFECD8479554962924F40F /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		9E2C5A7C5700F5143859A7E2 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
 		BC23308D0110063A23DFC34B /* NotebookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotebookView.swift; sourceTree = "<group>"; };
@@ -381,6 +381,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -477,6 +478,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;

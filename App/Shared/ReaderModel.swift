@@ -333,7 +333,7 @@ final class ReaderModel {
             }
             guard let page = document.page(at: annotation.pageIndex) else { continue }
             var made: [PDFAnnotation] = []
-            for r in annotation.rects {
+            for r in PageRect.highlightRects(annotation.rects) {
                 let rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
                 let highlight = PDFAnnotation(bounds: rect, forType: .highlight, withProperties: nil)
                 highlight.color = PlatformColor(hex: hex, alpha: 0.38)

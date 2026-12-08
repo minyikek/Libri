@@ -258,3 +258,43 @@ public enum LibriLink {
         return Target(book: book, pageIndex: max(page - 1, 0), annotation: annotation)
     }
 }
+
+// MARK: - Highlight geometry
+
+public extension PageRect {
+    var minY: Double { y }
+    var maxY: Double { y + height }
+    var maxX: Double { x + width }
+
+    /// PDF line selections span the full line height (ascender, descender and leading), so
+    /// neighbouring lines overlap and the overlaps show as dark bands. This trims each line to
+    /// roughly the text's own height and makes sure no two lines of one highlight overlap.
+    static func highlightRects(_ rects: [PageRect], topInset: Double = 0.14, bottomInset: Double = 0.08) -> [PageRect] {
+        var lines = rects
+            .filter { $0.width > 0 && $0.height > 0 }
+            .sorted { $0.maxY > $1.maxY } // top of the page first
+            .map { r -> PageRect in
+                let top = r.height * topInset
+                let bottom = r.height * bottomInset
+                return PageRect(x: r.x, y: r.y + bottom, width: r.width, height: r.height - top - bottom)
+            }
+        guard lines.count > 1 else { return lines }
+
+        for i in 0..<(lines.count - 1) {
+            for j in (i + 1)..<lines.count {
+                var upper = lines[i], lower = lines[j]
+                let horizontallyOverlap = upper.x < lower.maxX && lower.x < upper.maxX
+                let overlap = lower.maxY - upper.minY
+                // Only separate different lines (small overlap), not two pieces of the same line.
+                guard horizontallyOverlap, overlap > 0, overlap < 0.5 * min(upper.height, lower.height) else { continue }
+                let mid = (upper.minY + lower.maxY) / 2
+                upper.height = upper.maxY - mid
+                upper.y = mid
+                lower.height = mid - lower.y
+                lines[i] = upper
+                lines[j] = lower
+            }
+        }
+        return lines
+    }
+}
