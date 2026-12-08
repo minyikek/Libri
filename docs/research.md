@@ -1,6 +1,6 @@
 # Libri research: how to build it
 
-Research notes behind [ADR 0002](adr/0002-swift-only.md) (all-Swift). Written 2026-12-08; check the linked sources again before relying on version numbers.
+Research notes behind [ADR 0002](adr/0002-swift-only.md) (all-Swift) and [ADR 0003](adr/0003-book-notebook-export.md) (Markdown notebook export). Written 2026-12-08; check the linked sources again before relying on version numbers.
 
 Goal: a native macOS and iPhone PDF reader where you can highlight, draw and comment on pages, and write **questions** and **concepts** tied to passages, then find and review them later on any device.
 
@@ -49,10 +49,12 @@ Core entities (Swift structs, SQLite tables):
   - optional character range in the extracted page text
 
   This mirrors the W3C Web Annotation "TextQuoteSelector + position" idea, so anchors can be re-found if the user opens a different edition or a re-OCR'd file.
-- **Annotation**: id, document id, anchor, kind (`highlight`, `underline`, `note`, `ink`), colour, body text, ink data (`PKDrawing.dataRepresentation()`), created/updated/deleted.
+- **Category**: id, name, emoji/colour, sort order, `builtInKind` (concept, question, look back, key quote, insight, example, pushback, connection, action, highlight) or null for user-made ones, hidden flag. See [ADR 0003](adr/0003-book-notebook-export.md).
+- **Annotation**: id, document id, anchor, kind (`highlight`, `underline`, `note`, `ink`), **category id** (defaults to Highlight), colour, body text, ink data (`PKDrawing.dataRepresentation()`), optional `revisitBy` + `reason` (look backs), `isDone` (actions), `linkedConceptId` (examples), created/updated/deleted.
 - **Question**: id, text, answer (optional), status (`open`, `answered`), anchors (one or many), linked concepts.
 - **Concept**: id, name, definition, aliases; many-to-many with anchors, questions and other concepts (a small personal knowledge graph).
 - **Tag** and join tables.
+- **BookSummary**: document id, input hash, overview, key ideas, per-chapter lines, generated-at, `isEdited`. Cache for the notebook's summary section.
 - **Review state** (later): spaced-repetition fields on questions (e.g. FSRS: stability, difficulty, due date).
 
 Rules:
@@ -99,7 +101,20 @@ Rules:
 - Spotlight: donate questions and concepts with Core Spotlight (`CSSearchableIndex`) so they appear in system search.
 - Later: semantic search over concepts and questions with on-device embeddings (NaturalLanguage `NLEmbedding`, or the Foundation Models framework), stored as vectors in SQLite.
 
-## 8. Phased roadmap
+## 8. Notebook export and book summary
+
+Full decision in [ADR 0003](adr/0003-book-notebook-export.md). In short:
+
+- One Markdown file per book (`Libri/Notebooks/<Title> — <Author>.md` in iCloud Drive): YAML front matter, a **Summary** section, then one section per category (Concepts, Questions, Look backs, Key quotes, Insights, Examples, Pushback, Connections, Actions, Highlights, Sketches), entries in reading order, each with a `libri://` deep link and the printed page label.
+- The database is the source of truth; the file is regenerated (on leaving a book, or on demand) and never parsed back.
+- Generation lives in `LibriKit` as a pure function `NotebookRenderer.render(book, annotations, summary) -> String`, easy to snapshot-test.
+- Summary = an always-present **extracted overview** (counts, top concepts, open questions, upcoming look backs) plus an optional **on-device written summary** from the Foundation Models framework.
+  - The on-device model has about 4,096 tokens of context shared by input and output, so it summarises **your annotations, chapter by chapter, then the chapter summaries** (map, then reduce), using `tokenCount(for:)` to split and `@Generable` structs for structured output.
+  - Check `SystemLanguageModel.default.availability`; without Apple Intelligence the notebook simply has no written summary. Nothing is sent off the device.
+- Page labels come from `PDFPage.label`; chapter headings from `PDFDocument.outlineRoot` (find the outline item whose destination page is at or before the annotation's page).
+- Register the `libri` URL scheme and handle it with `.onOpenURL` to open the book at the annotation.
+
+## 9. Phased roadmap
 
 **Phase 0: Spikes (about 1 week)**
 - New multiplatform SwiftUI project plus `LibriKit` package; open a PDF on Mac and iPhone.
@@ -118,9 +133,10 @@ Rules:
 - Ink drawing with PencilKit.
 
 **Phase 3: Questions and concepts**
-- "Ask a question" and "Add concept" from any selection; link to existing concepts.
-- Questions list (open / answered), concept pages showing every passage and question linked to them.
-- Markdown export per book.
+- Category model and quick category picker on the selection menu (last-used first; 1 to 9 shortcuts on Mac).
+- "Ask a question", "Add concept", "Look back" and the other categories from any selection; link to existing concepts.
+- Questions list (open / answered), concept pages showing every passage and question linked to them, upcoming look backs.
+- **Notebook export:** per-book Markdown grouped by category with deep links and the extracted overview, auto-written to `Libri/Notebooks/`, plus an in-app Notebook tab.
 
 **Phase 4: Search**
 - FTS5 over book text and notes; library-wide search with snippets and jump-to-page.
@@ -132,13 +148,16 @@ Rules:
 **Phase 6: Study and polish**
 - Spaced-repetition review of questions (FSRS).
 - Export annotated PDF copy; Spotlight donation; Shortcuts/App Intents.
-- Optional: on-device AI to suggest concepts or quiz you from the book (Foundation Models framework).
+- **Written book summary** in the notebook via Foundation Models (chapter map-reduce over annotations, cached, editable).
+- Optional: on-device AI to suggest a category or concept for a new highlight, or quiz you from your questions.
 
-## 9. Open questions
+## 10. Open questions
 
 - Minimum OS versions (affects PaperKit, Liquid Glass styling, SQLiteData's iOS 17 floor).
 - Is iPad a first-class target? It's almost free from the iOS target and the best device for Pencil annotation.
 - EPUB support ever? That would need a WebKit-based reader alongside PDFKit.
+- Should the notebook keep a "My notes" block you write in the Markdown file itself (preserved between markers on re-export)?
+- Should look backs send reminders (local notifications on the revisit date)?
 - App Store release or personal tool? Affects polish, onboarding and privacy-manifest work.
 
 ## Sources
@@ -153,3 +172,5 @@ Rules:
 - SwiftData CloudKit syncing docs: https://developer.apple.com/documentation/swiftdata/syncing-model-data-across-a-persons-devices
 - SwiftData + CKSyncEngine forum thread: https://developer.apple.com/forums/thread/770450
 - SQLite FTS5: https://sqlite.org/fts5.html
+- Foundation Models context window (TN3193): https://developer.apple.com/documentation/technotes/tn3193-managing-the-on-device-foundation-model-s-context-window
+- Foundation Models docs: https://developer.apple.com/documentation/foundationmodels
