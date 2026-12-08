@@ -112,6 +112,7 @@ private struct SidebarView: View {
     @Binding var selection: UUID?
     @Binding var showImporter: Bool
     @State private var tab: SidebarTab = .library
+    @State private var bookToRemove: Book?
     #if os(iOS)
     @State private var showSettings = false
     #endif
@@ -171,14 +172,36 @@ private struct SidebarView: View {
                     .contextMenu {
                         Button("Export Notebook") { app.exportNotebook(for: book) }
                         Divider()
-                        Button("Remove from Library", role: .destructive) {
-                            if selection == book.id { selection = nil }
-                            app.delete(book)
+                        Button("Remove from Library…", role: .destructive) {
+                            bookToRemove = book
                         }
                     }
             }
         }
         .listStyle(.sidebar)
+        #if os(macOS)
+        .onDeleteCommand {
+            if let id = selection { bookToRemove = app.books.first { $0.id == id } }
+        }
+        #endif
+        .confirmationDialog(
+            "Remove “\(bookToRemove?.title ?? "")” from your library?",
+            isPresented: Binding(get: { bookToRemove != nil }, set: { if !$0 { bookToRemove = nil } }),
+            titleVisibility: .visible,
+            presenting: bookToRemove
+        ) { book in
+            Button("Remove Book, Keep Notes") {
+                if selection == book.id { selection = nil }
+                app.remove(book)
+            }
+            Button("Delete Book and Notes", role: .destructive) {
+                if selection == book.id { selection = nil }
+                app.deleteWithNotes(book)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("If you keep the notes, adding the same PDF again brings back all your highlights and notes. Any exported notebook file stays where it is either way.")
+        }
     }
 }
 

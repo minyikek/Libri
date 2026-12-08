@@ -79,14 +79,25 @@ public final class LibriStore: Sendable {
             }
             try db.create(index: "annotation_on_book_page", on: "annotation", columns: ["bookId", "pageIndex"])
         }
+        migrator.registerMigration("v2-keep-notes-of-removed-books") { db in
+            try db.alter(table: "book") { t in
+                t.add(column: "removedAt", .datetime)
+            }
+        }
         return migrator
+    }
+
+    /// Books in the library (removed ones are left out), most recently opened first.
+    static var libraryRequest: QueryInterfaceRequest<Book> {
+        Book.filter(Column("removedAt") == nil)
+            .order(Column("openedAt").desc, Column("addedAt").desc)
     }
 
     // MARK: Books
 
     public func books() throws -> [Book] {
         try writer.read { db in
-            try Book.order(Column("openedAt").desc, Column("addedAt").desc).fetchAll(db)
+            try Self.libraryRequest.fetchAll(db)
         }
     }
 
@@ -104,6 +115,25 @@ public final class LibriStore: Sendable {
         try writer.write { db in try book.save(db) }
     }
 
+    /// Takes a book out of the library but keeps its notes, so re-adding the PDF restores them.
+    public func removeBook(id: UUID) throws {
+        try writer.write { db in
+            guard var book = try Book.fetchOne(db, key: id) else { return }
+            book.removedAt = Date()
+            try book.update(db)
+        }
+    }
+
+    /// Brings a removed book back into the library.
+    public func restoreBook(id: UUID) throws {
+        try writer.write { db in
+            guard var book = try Book.fetchOne(db, key: id) else { return }
+            book.removedAt = nil
+            try book.update(db)
+        }
+    }
+
+    /// Deletes a book and all of its notes for good.
     public func deleteBook(id: UUID) throws {
         _ = try writer.write { db in try Book.deleteOne(db, key: id) }
     }
@@ -149,7 +179,7 @@ public final class LibriStore: Sendable {
     /// Emits the library whenever it changes.
     public func observeBooks() -> AsyncValueObservation<[Book]> {
         ValueObservation
-            .tracking { db in try Book.order(Column("openedAt").desc, Column("addedAt").desc).fetchAll(db) }
+            .tracking { db in try Self.libraryRequest.fetchAll(db) }
             .values(in: writer, scheduling: .mainActor)
     }
 

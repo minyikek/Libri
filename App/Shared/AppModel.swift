@@ -109,7 +109,18 @@ final class AppModel {
         do {
             let data = try Data(contentsOf: url)
             let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-            if let existing = try store.book(contentHash: hash) { return existing }
+            if var existing = try store.book(contentHash: hash) {
+                // Same PDF as before. If it was removed, bring it back with all its notes.
+                let file = fileURL(for: existing)
+                if !FileManager.default.fileExists(atPath: file.path) {
+                    try data.write(to: file, options: .atomic)
+                }
+                if existing.removedAt != nil {
+                    try store.restoreBook(id: existing.id)
+                    existing.removedAt = nil
+                }
+                return existing
+            }
 
             guard let document = PDFDocument(data: data) else {
                 lastError = "“\(url.lastPathComponent)” isn’t a readable PDF."
@@ -135,7 +146,20 @@ final class AppModel {
         }
     }
 
-    func delete(_ book: Book) {
+    /// Removes a book from the library. Its notes are kept (and its notebook file is written
+    /// first, from the notes as they are now); adding the same PDF again restores everything.
+    func remove(_ book: Book) {
+        do {
+            if (try store.annotations(bookId: book.id)).isEmpty == false {
+                exportNotebook(for: book)
+            }
+            try store.removeBook(id: book.id)
+            try? FileManager.default.removeItem(at: fileURL(for: book))
+        } catch { lastError = error.localizedDescription }
+    }
+
+    /// Removes a book and deletes its notes for good. An exported notebook file is left alone.
+    func deleteWithNotes(_ book: Book) {
         do {
             try store.deleteBook(id: book.id)
             try? FileManager.default.removeItem(at: fileURL(for: book))

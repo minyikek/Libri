@@ -22,6 +22,9 @@ public struct Book: Codable, Identifiable, Hashable, Sendable {
     public var isContinuous: Bool
     /// In two-page mode, show the cover alone so spreads pair like a printed book.
     public var displaysAsBook: Bool
+    /// Set when the book is removed from the library. Its notes are kept, and adding the same
+    /// PDF again brings the book back with them.
+    public var removedAt: Date?
 
     public init(
         id: UUID = UUID(),
@@ -35,7 +38,8 @@ public struct Book: Codable, Identifiable, Hashable, Sendable {
         lastPageIndex: Int = 0,
         pagesPerView: Int = 1,
         isContinuous: Bool = true,
-        displaysAsBook: Bool = true
+        displaysAsBook: Bool = true,
+        removedAt: Date? = nil
     ) {
         self.id = id
         self.title = title
@@ -49,6 +53,7 @@ public struct Book: Codable, Identifiable, Hashable, Sendable {
         self.pagesPerView = pagesPerView
         self.isContinuous = isContinuous
         self.displaysAsBook = displaysAsBook
+        self.removedAt = removedAt
     }
 }
 

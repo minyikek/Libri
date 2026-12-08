@@ -134,6 +134,45 @@ final class ReaderTests: XCTestCase {
         XCTAssertFalse(reader.showInspector)
     }
 
+    func testRemovingBookKeepsNotesAndReaddingRestoresThem() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("Resilience is a measure", in: view)
+        reader.applyCategory(number: 2)
+        let id = try XCTUnwrap(reader.selectedAnnotationID)
+        reader.saveInlineNote(annotationID: id, text: "Keep me")
+
+        // Remove while the book is open, then close it: the notebook must not be blanked.
+        app.remove(book)
+        let notebook = app.notebookURL(for: book)
+        let before = try String(contentsOf: notebook, encoding: .utf8)
+        XCTAssertTrue(before.contains("Keep me"))
+        reader.exportNotebookIfNeeded()
+        reader.stop()
+        XCTAssertEqual(try String(contentsOf: notebook, encoding: .utf8), before)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: app.fileURL(for: book).path), "PDF copy removed")
+        XCTAssertTrue(try app.store.books().isEmpty)
+
+        // Adding the same PDF again brings the book and its notes back.
+        let again = try importSample()
+        XCTAssertEqual(again.id, book.id)
+        XCTAssertNil(again.removedAt)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app.fileURL(for: again).path))
+        XCTAssertEqual(try app.store.annotations(bookId: book.id).first?.note, "Keep me")
+    }
+
+    func testDeleteWithNotesRemovesEverythingButTheNotebookFile() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("Resilience is a measure", in: view)
+        reader.applyCategory(number: 1)
+        let url = try XCTUnwrap(reader.exportNotebook())
+        app.deleteWithNotes(book)
+        XCTAssertTrue(try app.store.annotations(bookId: book.id).isEmpty)
+        XCTAssertNil(try app.store.book(id: book.id))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "exported notebook is left alone")
+    }
+
     func testRecolourMovesCategoryAndHitTestFindsHighlight() throws {
         let book = try importSample()
         let (reader, view) = openReader(book)

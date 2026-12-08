@@ -43,6 +43,20 @@ import Testing
         #expect(reloaded.displaysAsBook == false)
     }
 
+    @Test func removingBookKeepsNotesAndRestoreBringsItBack() throws {
+        let store = try LibriStore()
+        let book = Book(title: "Kept", contentHash: "k", fileName: "k.pdf", pageCount: 1)
+        try store.save(book)
+        try store.save(Annotation(bookId: book.id, categoryId: "idea", pageIndex: 0, rects: [], quote: "x", note: "mine"))
+        try store.removeBook(id: book.id)
+        #expect(try store.books().isEmpty, "removed books leave the library")
+        #expect(try store.annotations(bookId: book.id).count == 1, "notes are kept")
+        #expect(try store.book(contentHash: "k")?.removedAt != nil, "still found by its file")
+        try store.restoreBook(id: book.id)
+        #expect(try store.books().map(\.id) == [book.id])
+        #expect(try store.annotations(bookId: book.id).first?.note == "mine")
+    }
+
     @Test func deletingBookDeletesItsAnnotations() throws {
         let store = try LibriStore()
         let book = Book(title: "Gone", contentHash: "g", fileName: "g.pdf", pageCount: 1)

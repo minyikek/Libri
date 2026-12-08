@@ -384,6 +384,9 @@ final class ReaderModel {
 
     func exportNotebookIfNeeded() {
         guard notebookIsStale else { return }
+        // The book was removed or deleted while open: its notebook was already written (or
+        // deliberately deleted), so don't overwrite it.
+        guard let current = try? app.store.book(id: book.id), current.removedAt == nil else { return }
         if app.exportNotebook(for: book) != nil { notebookIsStale = false }
     }
 

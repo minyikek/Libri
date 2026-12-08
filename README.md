@@ -12,6 +12,7 @@ A native macOS and iPhone PDF reader for active study: annotate, draw, and write
   - Press 1–9 again right after highlighting (or after clicking a highlight) to switch its colour.
   - A note box pops up right next to the new highlight with the cursor in it: type and press Return, or Esc / leave it empty for a plain highlight. In the empty box, 1–9 still switch colour; once you've typed, use ⌥1–9. For red highlights, what you type becomes the question.
   - Click a highlight to reopen its note box. Turn the automatic note box off, or change colours and names, in Settings (⌘,).
+- **Removing a book:** right-click it in the sidebar (or select it and press Delete) ▸ Remove from Library. You can keep its notes, in which case adding the same PDF again brings back every highlight and note, or delete the book and its notes together. Exported notebook files are never deleted.
 - **Notebook:** the Notebook panel shows every annotation grouped by colour category with a summary on top. Export writes `Title — Author.md` to `~/Documents/Libri Notebooks` (on iPhone: Files ▸ On My iPhone ▸ Libri ▸ Notebooks). It is also exported automatically when you close a book. Page links (`libri://…`) open Libri at that spot.
 
 ## Build and run
