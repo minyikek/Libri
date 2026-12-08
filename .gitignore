@@ -1,0 +1,6 @@
+.DS_Store
+/core/target/
+*.xcframework
+xcuserdata/
+DerivedData/
+.build/
