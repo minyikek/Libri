@@ -17,7 +17,7 @@ struct LibriApp: App {
         .commands {
             SidebarCommands()
             InspectorCommands()
-            ReaderCommands()
+            ReaderCommands(app: app)
             CommandGroup(after: .textEditing) {
                 Button("Search This Book…") { app.searchRequest = .thisBook }
                     .keyboardShortcut("f", modifiers: .command)
@@ -63,6 +63,7 @@ extension FocusedValues {
 
 struct ReaderCommands: Commands {
     @FocusedValue(\.reader) private var reader
+    let app: AppModel
 
     var body: some Commands {
         CommandGroup(before: .sidebar) {
@@ -88,6 +89,14 @@ struct ReaderCommands: Commands {
             }
             .keyboardShortcut("b", modifiers: [.command, .shift])
             .disabled(reader == nil)
+            Divider()
+            Picker("Page Tone", selection: Binding(get: { app.readingTheme }, set: { app.readingTheme = $0 })) {
+                ForEach(Array(ReadingTheme.allCases.enumerated()), id: \.element) { index, theme in
+                    Text(theme.name).tag(theme)
+                        .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: [.command, .option])
+                }
+            }
+            Toggle("Matte Paper Texture", isOn: Binding(get: { app.matteTexture }, set: { app.matteTexture = $0 }))
             Divider()
             Toggle("Continuous Scrolling", isOn: Binding(
                 get: { reader?.isContinuous ?? true },

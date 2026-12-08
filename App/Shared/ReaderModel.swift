@@ -36,6 +36,8 @@ final class ReaderModel {
     private(set) var notebookIsStale = false
 
     @ObservationIgnored weak var pdfView: LibriPDFView?
+    /// Makes the document's pages `ThemedPage`s (PDFDocument holds its delegate weakly).
+    @ObservationIgnored private let documentDelegate = ThemedDocumentDelegate()
     @ObservationIgnored private var drawn: [UUID: [PDFAnnotation]] = [:]
     @ObservationIgnored private var drawnColors: [String: String] = [:]
     @ObservationIgnored private var observation: Task<Void, Never>?
@@ -46,6 +48,7 @@ final class ReaderModel {
         self.app = app
         self.book = book
         let document = PDFDocument(url: app.fileURL(for: book))
+        document?.delegate = documentDelegate // before any page is loaded
         self.document = document
         self.outline = OutlineItem.items(from: document)
         self.currentPageIndex = book.lastPageIndex
@@ -92,6 +95,7 @@ final class ReaderModel {
     func attach(_ view: LibriPDFView) {
         pdfView = view
         view.reader = self
+        view.backgroundColor = app.readingTheme.surround
         view.document = document
         applyLayout(keepPage: false)
         if let page = document?.page(at: min(book.lastPageIndex, max((document?.pageCount ?? 1) - 1, 0))) {
@@ -396,7 +400,7 @@ final class ReaderModel {
             var made: [PDFAnnotation] = []
             for r in PageRect.highlightRects(annotation.rects) {
                 let rect = CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
-                let highlight = PDFAnnotation(bounds: rect, forType: .highlight, withProperties: nil)
+                let highlight = LibriHighlight(bounds: rect, forType: .highlight, withProperties: nil)
                 highlight.color = PlatformColor(hex: hex, alpha: 0.38)
                 highlight.userName = annotation.id.uuidString
                 page.addAnnotation(highlight)
@@ -404,6 +408,18 @@ final class ReaderModel {
             }
             drawn[annotation.id] = made
         }
+    }
+
+    /// Repaints the pages after the reading theme changes, staying at the same spot.
+    func refreshTheme() {
+        guard let view = pdfView else { return }
+        view.backgroundColor = app.readingTheme.surround
+        let destination = view.currentDestination
+        let page = view.currentPage
+        view.document = nil
+        view.document = document
+        applyLayout(keepPage: false)
+        if let destination, destination.page != nil { view.go(to: destination) } else if let page { view.go(to: page) }
     }
 
     /// Finds the Libri highlight under a point in view coordinates.

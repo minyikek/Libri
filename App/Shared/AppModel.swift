@@ -27,6 +27,32 @@ final class AppModel {
 
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
+    /// Page tone: Original, Paper or Night. Applies to every book.
+    var readingTheme: ReadingTheme = ReadingTheme(rawValue: UserDefaults.standard.string(forKey: "readingTheme") ?? "") ?? .paper {
+        didSet {
+            UserDefaults.standard.set(readingTheme.rawValue, forKey: "readingTheme")
+            applyPageStyle()
+        }
+    }
+    /// A fine paper grain over the page, to take the glare off.
+    var matteTexture: Bool = UserDefaults.standard.object(forKey: "matteTexture") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(matteTexture, forKey: "matteTexture")
+            applyPageStyle()
+        }
+    }
+
+    /// T in the reader: Original → Paper → Night → Original.
+    func cycleReadingTheme() {
+        let all = ReadingTheme.allCases
+        readingTheme = all[(all.firstIndex(of: readingTheme)! + 1) % all.count]
+    }
+
+    private func applyPageStyle() {
+        PageStyle.current = .init(theme: readingTheme, matte: matteTexture)
+        activeReader?.refreshTheme()
+    }
+
     /// For tests: an isolated store and folders.
     init(store: LibriStore, booksDirectory: URL, notebooksDirectory: URL) {
         self.store = store
@@ -34,6 +60,7 @@ final class AppModel {
         self.notebooksDirectory = notebooksDirectory
         try? FileManager.default.createDirectory(at: booksDirectory, withIntermediateDirectories: true)
         categories = (try? store.categories()) ?? Category.builtIns
+        PageStyle.current = .init(theme: readingTheme, matte: matteTexture)
         startObserving()
     }
 
@@ -61,6 +88,7 @@ final class AppModel {
         } catch {
             fatalError("Could not open Libri database: \(error)")
         }
+        PageStyle.current = .init(theme: readingTheme, matte: matteTexture)
         startObserving()
     }
 

@@ -132,6 +132,9 @@ private struct ReaderContent: View {
             .help("Single page (⌘1) or two pages side by side (⌘2)")
         }
         ToolbarItem(placement: .primaryAction) {
+            ReadingThemeMenu(app: reader.app)
+        }
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 reader.app.searchRequest = .thisBook
             } label: {
@@ -163,6 +166,7 @@ private struct ReaderContent: View {
             Button { sheet = .outline } label: { Label("Contents", systemImage: "list.bullet") }
             Button { reader.app.searchRequest = .thisBook } label: { Label("Search", systemImage: "magnifyingglass") }
                 .keyboardShortcut("f", modifiers: .command)
+            ReadingThemeMenu(app: reader.app)
             Spacer()
             Text("\(reader.currentPageIndex + 1) / \(reader.document?.pageCount ?? 0)")
                 .font(.footnote.monospacedDigit())
@@ -243,5 +247,23 @@ struct OutlineSidebar: View {
             }
         }
         .navigationTitle("Contents")
+    }
+}
+
+/// Quick switch for the page tone (also T while reading, and Settings).
+struct ReadingThemeMenu: View {
+    @Bindable var app: AppModel
+
+    var body: some View {
+        Menu {
+            Picker("Page", selection: $app.readingTheme) {
+                ForEach(ReadingTheme.allCases) { Label($0.name, systemImage: $0.symbol).tag($0) }
+            }
+            .pickerStyle(.inline)
+            Toggle("Matte Texture", isOn: $app.matteTexture)
+        } label: {
+            Label("Page: \(app.readingTheme.name)", systemImage: app.readingTheme.symbol)
+        }
+        .help("Page tone: Original, Paper or Night (T)")
     }
 }

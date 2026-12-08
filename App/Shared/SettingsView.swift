@@ -9,6 +9,17 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
+                Picker("Page", selection: Binding(get: { app.readingTheme }, set: { app.readingTheme = $0 })) {
+                    ForEach(ReadingTheme.allCases) { Text($0.name).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                Toggle("Matte paper texture", isOn: Binding(get: { app.matteTexture }, set: { app.matteTexture = $0 }))
+            } header: {
+                Text("Reading")
+            } footer: {
+                Text(app.readingTheme.detail + " Press T while reading to switch. Highlight colours stay true on every page tone.")
+            }
+            Section {
                 ForEach(Array(app.categories.sorted { $0.sortOrder < $1.sortOrder }.enumerated()), id: \.element.id) { index, category in
                     CategoryRow(category: category, shortcut: index < 9 && category.id != Category.highlightID ? index + 1 : nil)
                 }

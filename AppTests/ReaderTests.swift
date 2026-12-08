@@ -1,5 +1,6 @@
 import XCTest
 import PDFKit
+import ImageIO
 import LibriKit
 @testable import Libri
 
@@ -293,6 +294,80 @@ final class ReaderTests: XCTestCase {
         let selected = try XCTUnwrap(view.currentSelection?.string)
         XCTAssertTrue(selected.lowercased().contains("memory of the history"))
         XCTAssertNil(app.pendingFindText)
+    }
+
+    // MARK: Reading themes
+
+    /// Renders page 1 at 2× and returns its pixels (RGBA, origin top-left).
+    private func render(_ page: PDFPage) -> (CGImage, (Int, Int) -> [Int]) {
+        let box = page.bounds(for: .cropBox)
+        let w = Int(box.width * 2), h = Int(box.height * 2)
+        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.scaleBy(x: 2, y: 2)
+        page.draw(with: .cropBox, to: ctx)
+        let image = ctx.makeImage()!
+        // Copy the pixels out: the context (and its buffer) goes away when this returns.
+        let data = Array(UnsafeBufferPointer(start: ctx.data!.assumingMemoryBound(to: UInt8.self), count: w * h * 4))
+        return (image, { x, y in
+            let i = (y * w + x) * 4 // bitmap memory starts at the top row
+            return [Int(data[i]), Int(data[i + 1]), Int(data[i + 2])]
+        })
+    }
+
+    func testReadingThemesTonePageButKeepHighlightColours() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        XCTAssertTrue(view.document?.page(at: 0) is ThemedPage)
+        try select("stock is the memory of the history", in: view)
+        reader.highlightSelection(as: app.category(id: Category.conceptID))
+        let a = try XCTUnwrap(app.store.annotations(bookId: book.id).first)
+        reader.redrawHighlights()
+        let page = try XCTUnwrap(view.document?.page(at: 0))
+        let r = try XCTUnwrap(PageRect.highlightRects(a.rects).first)
+        let box = page.bounds(for: .cropBox)
+        // A blank margin point, and a point inside the highlight (in pixels, top-left origin).
+        let margin = (20, 20)
+        let mark = (Int((r.x - box.minX + 3) * 2), Int((box.maxY - (r.y + r.height / 2)) * 2))
+
+        app.matteTexture = false
+        let out = FileManager.default.temporaryDirectory
+        for theme in ReadingTheme.allCases {
+            app.readingTheme = theme
+            let (image, pixel) = render(page)
+            let bg = pixel(margin.0, margin.1)
+            let want = [theme.page.0, theme.page.1, theme.page.2].map { Int(($0 * 255).rounded()) }
+            for (got, exp) in zip(bg, want) { XCTAssertEqual(got, exp, accuracy: 3, "\(theme) page colour") }
+            let hl = pixel(mark.0, mark.1)
+            XCTAssertGreaterThan(hl[2], hl[0] + 25, "\(theme): highlight still reads as blue \(hl)")
+            let url = out.appendingPathComponent("libri-theme-\(theme.rawValue).png")
+            if let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) {
+                CGImageDestinationAddImage(dest, image, nil); CGImageDestinationFinalize(dest)
+            }
+            print("THEME_PNG", url.path)
+        }
+        app.matteTexture = true
+        app.readingTheme = .paper
+        let (image, _) = render(page)
+        let url = out.appendingPathComponent("libri-theme-paper-matte.png")
+        if let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) {
+            CGImageDestinationAddImage(dest, image, nil); CGImageDestinationFinalize(dest)
+        }
+        print("THEME_PNG", url.path)
+    }
+
+    func testThemeKeyCyclesAndIsRemembered() throws {
+        app.readingTheme = .original
+        app.cycleReadingTheme()
+        XCTAssertEqual(app.readingTheme, .paper)
+        app.cycleReadingTheme()
+        XCTAssertEqual(app.readingTheme, .night)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "readingTheme"), "night")
+        app.cycleReadingTheme()
+        XCTAssertEqual(app.readingTheme, .original)
+        XCTAssertEqual(PageStyle.current.theme, .original)
+        app.readingTheme = .paper
     }
 }
 

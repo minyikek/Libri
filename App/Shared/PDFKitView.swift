@@ -26,6 +26,7 @@ final class LibriPDFView: PDFView {
             switch key {
             case "n": reader.togglePanel(.annotations); return
             case "b": reader.togglePanel(.notebook); return
+            case "t": reader.app.cycleReadingTheme(); return
             default: break
             }
         }
@@ -103,6 +104,11 @@ final class LibriPDFView: PDFView {
     // Hardware keyboard on iPad/iPhone: 1–9 highlight or recolour, like on Mac.
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         for press in presses {
+            if let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate, .shift]).isEmpty,
+               key.charactersIgnoringModifiers.lowercased() == "t" {
+                reader?.app.cycleReadingTheme()
+                return
+            }
             if let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate, .shift]).isEmpty,
                ["n", "b"].contains(key.charactersIgnoringModifiers.lowercased()) {
                 NotificationCenter.default.post(name: .libriTogglePanel, object: reader,
