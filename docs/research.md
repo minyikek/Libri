@@ -17,6 +17,19 @@ Stack at a glance: **SwiftUI** · **PDFKit** · **PencilKit** · **GRDB/SQLite +
 
 **Use PDFKit.** Host `PDFView` in SwiftUI with `NSViewRepresentable` / `UIViewRepresentable`. Get page text with `PDFPage.string`, selections with `PDFSelection` (its `selectionsByLine()` and `bounds(for:)` give the rectangles to store), and the table of contents from `PDFDocument.outlineRoot`.
 
+### Page layout: one page or two pages (Mac)
+
+On macOS the reader can switch between **single page** and **two pages side by side** (a book spread).
+
+- PDFKit does this natively with `PDFView.displayMode`: `.singlePageContinuous` (one page, scrolling) and `.twoUpContinuous` (two pages, scrolling). The non-continuous variants `.singlePage` / `.twoUp` give page-at-a-time flipping, so the setting is really two choices: **pages per view** (1 or 2) and **scrolling vs paged**.
+- **Cover handling:** set `PDFView.displaysAsBook = true` in two-page mode so page 1 (the cover) sits alone on the right and later spreads pair even/odd pages like a printed book (2–3, 4–5…). Offer "Show cover separately" as a toggle, since some PDFs (slide decks, scanned spreads) look wrong with it on.
+- Keep `autoScales = true` so the spread fits the window; set `displaysPageBreaks = true` and a small `pageBreakMargins` gap between pages.
+- **Controls:** a segmented toolbar control (single / two-page icons), View menu items "Single Page" and "Two Pages" with keyboard shortcuts (⌘1 / ⌘2, avoiding ⌘+/⌘− used for zoom), and a "Show cover separately" menu item. Wire them as SwiftUI `.commands` so they show in the menu bar.
+- **Remembered per book:** store `pagesPerView`, `isContinuous` and `displaysAsBook` on the Document (a textbook may suit two-up, a paper single). New books use a global default from Settings.
+- Preserve position when switching: read `pdfView.currentPage` before changing `displayMode`, then `go(to:)` it afterwards, since PDFKit can jump otherwise.
+- Annotation overlays and highlights keep working in two-up mode because `PDFPageOverlayViewProvider` and quads are per page; test selection across the gap between the two pages.
+- iPhone stays single page. iPad in landscape could offer the same toggle later at almost no cost, since it's the same `PDFView` API.
+
 ## 2. App structure
 
 - One multiplatform Xcode project (macOS + iOS targets; iPad comes with iOS).
@@ -41,7 +54,7 @@ Libri/
 
 Core entities (Swift structs, SQLite tables):
 
-- **Document**: id (UUID), content hash (SHA-256 of the file), title, author, page count, file location (iCloud container path or security-scoped bookmark), added/opened timestamps, last reading position.
+- **Document**: id (UUID), content hash (SHA-256 of the file), title, author, page count, file location (iCloud container path or security-scoped bookmark), added/opened timestamps, last reading position, layout preference (`pagesPerView` 1 or 2, `isContinuous`, `displaysAsBook`).
 - **Anchor**: where something points in a document. Stores
   - `pageIndex`
   - `quads` (selection rectangles in PDF page space, not screen space)
@@ -124,6 +137,7 @@ Full decision in [ADR 0003](adr/0003-book-notebook-export.md). In short:
 **Phase 1: Reader MVP (local only)**
 - Library: import PDFs (file picker, drag and drop, share sheet), cover thumbnails, recent books.
 - Reader: PDFKit view, thumbnail sidebar, outline/TOC, remember last position, dark-mode page inversion.
+- Mac: single-page / two-page switch (toolbar + View menu, ⌘1 / ⌘2), cover-alone option, remembered per book.
 - GRDB database with migrations, Document table, reading position.
 
 **Phase 2: Annotation**
@@ -155,6 +169,7 @@ Full decision in [ADR 0003](adr/0003-book-notebook-export.md). In short:
 
 - Minimum OS versions (affects PaperKit, Liquid Glass styling, SQLiteData's iOS 17 floor).
 - Is iPad a first-class target? It's almost free from the iOS target and the best device for Pencil annotation.
+- Should iPad in landscape also get the two-page option?
 - EPUB support ever? That would need a WebKit-based reader alongside PDFKit.
 - Should the notebook keep a "My notes" block you write in the Markdown file itself (preserved between markers on re-export)?
 - Should look backs send reminders (local notifications on the revisit date)?
