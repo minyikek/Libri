@@ -117,7 +117,7 @@ struct AnnotationsPanel: View {
                 }
             }
         }
-        .navigationTitle(editingOnly ? "Note" : "Annotations")
+        .navigationTitle(editingOnly ? "Note" : "Notes")
     }
 }
 

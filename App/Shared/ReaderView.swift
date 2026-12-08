@@ -36,7 +36,7 @@ struct ReaderView: View {
 }
 
 enum InspectorTab: String, CaseIterable, Identifiable {
-    case annotations = "Annotations"
+    case annotations = "Notes"
     case notebook = "Notebook"
     var id: String { rawValue }
 }
@@ -46,17 +46,15 @@ private struct ReaderContent: View {
 
     // The annotations panel starts closed (not remembered between books).
     #if os(macOS)
-    @State private var showInspector = false
     #else
     @State private var sheet: ReaderSheet?
     #endif
-    @State private var inspectorTab: InspectorTab = .annotations
 
     var body: some View {
         #if os(macOS)
         page
-            .inspector(isPresented: $showInspector) {
-                InspectorPanel(reader: reader, tab: $inspectorTab)
+            .inspector(isPresented: $reader.showInspector) {
+                InspectorPanel(reader: reader, tab: $reader.inspectorTab)
                     .inspectorColumnWidth(min: 280, ideal: 340, max: 480)
             }
             .toolbar { macToolbar }
@@ -64,7 +62,7 @@ private struct ReaderContent: View {
         .navigationSubtitle(pageSubtitle)
         .focusedSceneValue(\.reader, reader)
         .onChange(of: reader.selectedAnnotationID) { _, id in
-            if id != nil, showInspector { inspectorTab = .annotations }
+            if id != nil, reader.showInspector { reader.inspectorTab = .annotations }
         }
         #else
         page
@@ -107,8 +105,8 @@ private struct ReaderContent: View {
 
     private func openNote() {
         #if os(macOS)
-        inspectorTab = .annotations
-        showInspector = true
+        reader.inspectorTab = .annotations
+        reader.showInspector = true
         #else
         sheet = .note
         #endif
@@ -130,20 +128,19 @@ private struct ReaderContent: View {
         }
         ToolbarItem(placement: .primaryAction) {
             Button {
-                inspectorTab = .notebook
-                showInspector = true
+                reader.togglePanel(.notebook)
             } label: {
                 Label("Notebook", systemImage: "text.book.closed")
             }
-            .help("Show this book’s notebook")
+            .help("Show or hide this book’s notebook (⇧⌘B)")
         }
         ToolbarItem(placement: .primaryAction) {
             Button {
-                showInspector.toggle()
+                reader.togglePanel(.annotations)
             } label: {
-                Label("Annotations", systemImage: "sidebar.right")
+                Label("Notes", systemImage: "sidebar.right")
             }
-            .help("Show or hide annotations (⌃⌘I)")
+            .help("Show or hide your notes so far (⇧⌘N)")
         }
     }
     #else
@@ -156,8 +153,10 @@ private struct ReaderContent: View {
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(.secondary)
             Spacer()
-            Button { sheet = .annotations } label: { Label("Annotations", systemImage: "highlighter") }
-            Button { sheet = .notebook } label: { Label("Notebook", systemImage: "text.book.closed") }
+            Button { sheet = sheet == .annotations ? nil : .annotations } label: { Label("Notes", systemImage: "highlighter") }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+            Button { sheet = sheet == .notebook ? nil : .notebook } label: { Label("Notebook", systemImage: "text.book.closed") }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
         }
     }
     #endif

@@ -17,6 +17,19 @@ final class ReaderModel {
     /// The highlight the user tapped, shown in the palette for recolouring / notes / delete.
     var selectedAnnotationID: UUID?
     var currentPageIndex = 0
+    /// Right-hand panel (Mac): your notes so far, or the book's notebook. Starts closed.
+    var showInspector = false
+    var inspectorTab: InspectorTab = .annotations
+
+    /// ⇧⌘N / ⇧⌘B: open the panel on that tab, or close it if it's already showing.
+    func togglePanel(_ tab: InspectorTab) {
+        if showInspector && inspectorTab == tab {
+            showInspector = false
+        } else {
+            inspectorTab = tab
+            showInspector = true
+        }
+    }
     /// Set when annotations changed since the last notebook export.
     private(set) var notebookIsStale = false
 

@@ -121,6 +121,19 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(reader.inlineNoteText(for: byID[question]!), "How is this measured?")
     }
 
+    func testNotesShortcutTogglesPanel() throws {
+        let (reader, _) = openReader(try importSample())
+        XCTAssertFalse(reader.showInspector, "panel starts closed")
+        reader.togglePanel(.annotations)                 // ⇧⌘N
+        XCTAssertTrue(reader.showInspector)
+        XCTAssertEqual(reader.inspectorTab, .annotations)
+        reader.togglePanel(.notebook)                    // ⇧⌘B switches tab, stays open
+        XCTAssertTrue(reader.showInspector)
+        XCTAssertEqual(reader.inspectorTab, .notebook)
+        reader.togglePanel(.notebook)                    // ⇧⌘B again closes
+        XCTAssertFalse(reader.showInspector)
+    }
+
     func testRecolourMovesCategoryAndHitTestFindsHighlight() throws {
         let book = try importSample()
         let (reader, view) = openReader(book)

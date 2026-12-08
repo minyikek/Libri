@@ -71,6 +71,18 @@ struct ReaderCommands: Commands {
                 set: { reader?.setDisplaysAsBook($0) }
             ))
             .disabled(reader == nil || reader?.pagesPerView != 2)
+            Divider()
+            Button(reader?.showInspector == true && reader?.inspectorTab == .annotations ? "Hide Notes" : "Show Notes") {
+                reader?.togglePanel(.annotations)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .disabled(reader == nil)
+            Button(reader?.showInspector == true && reader?.inspectorTab == .notebook ? "Hide Notebook" : "Show Notebook") {
+                reader?.togglePanel(.notebook)
+            }
+            .keyboardShortcut("b", modifiers: [.command, .shift])
+            .disabled(reader == nil)
+            Divider()
             Toggle("Continuous Scrolling", isOn: Binding(
                 get: { reader?.isContinuous ?? true },
                 set: { reader?.setContinuous($0) }
