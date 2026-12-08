@@ -211,15 +211,59 @@ final class ReaderModel {
         }
         view.clearSelection()
         hasTextSelection = false
-        if let created { selectedAnnotationID = created.id }
+        if let created {
+            selectedAnnotationID = created.id
+            if opensNoteAfterHighlighting { view.showNoteEditor(for: created.id) }
+        }
     }
 
-    /// Highlights the selection with the n-th category (1-based), as used by number keys on Mac.
-    func highlightSelection(categoryNumber n: Int) -> Bool {
+    /// Open the note box next to a new highlight (Settings ▸ "Write a note after highlighting").
+    var opensNoteAfterHighlighting: Bool {
+        UserDefaults.standard.object(forKey: "opensNoteAfterHighlighting") as? Bool ?? true
+    }
+
+    /// Number keys 1–9: highlight the selected text in that colour, or, with no text selected,
+    /// recolour the highlight you just made or clicked.
+    @discardableResult
+    func applyCategory(number n: Int) -> Bool {
         let list = app.pickerCategories
-        guard hasTextSelection, n >= 1, n <= list.count else { return false }
-        highlightSelection(as: list[n - 1])
-        return true
+        guard n >= 1, n <= list.count else { return false }
+        if hasTextSelection {
+            highlightSelection(as: list[n - 1])
+            return true
+        }
+        if let selected = selectedAnnotation {
+            recolor(selected, to: list[n - 1])
+            return true
+        }
+        return false
+    }
+
+    /// Kept for callers that only want to highlight a selection.
+    func highlightSelection(categoryNumber n: Int) -> Bool {
+        guard hasTextSelection else { return false }
+        return applyCategory(number: n)
+    }
+
+    /// Saves what was typed in the note box. For a red Question the text is the question itself;
+    /// for every other colour it's the note. Empty text leaves just the highlight.
+    func saveInlineNote(annotationID: UUID, text: String) {
+        guard var a = annotations.first(where: { $0.id == annotationID }) else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = trimmed.isEmpty ? nil : trimmed
+        if a.categoryId == Category.questionID {
+            guard a.title != value else { return }
+            a.title = value
+        } else {
+            guard a.note != value else { return }
+            a.note = value
+        }
+        save(a)
+    }
+
+    /// The text the note box starts with for an existing highlight.
+    func inlineNoteText(for annotation: Annotation) -> String {
+        (annotation.categoryId == Category.questionID ? annotation.title : annotation.note) ?? ""
     }
 
     func recolor(_ annotation: Annotation, to category: LibriKit.Category) {

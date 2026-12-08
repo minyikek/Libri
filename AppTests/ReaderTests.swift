@@ -81,6 +81,46 @@ final class ReaderTests: XCTestCase {
         XCTAssertFalse(reader.highlightSelection(categoryNumber: 1), "no selection, nothing happens")
     }
 
+    func testNumberKeysRecolourTheHighlightJustMade() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("balancing feedback loop", in: view)
+        XCTAssertTrue(reader.applyCategory(number: 1))          // highlight as Concept
+        XCTAssertFalse(reader.hasTextSelection)
+        XCTAssertNotNil(reader.selectedAnnotationID, "new highlight stays selected")
+        XCTAssertTrue(reader.applyCategory(number: 2))          // switch to Idea
+        XCTAssertTrue(reader.applyCategory(number: 3))          // switch to Question
+        let saved = try app.store.annotations(bookId: book.id)
+        XCTAssertEqual(saved.count, 1, "recolouring doesn't create new highlights")
+        XCTAssertEqual(saved.first?.categoryId, "question")
+        reader.selectedAnnotationID = nil
+        XCTAssertFalse(reader.applyCategory(number: 1), "nothing selected, nothing happens")
+    }
+
+    func testInlineNoteSavesNoteOrQuestion() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("Resilience is a measure", in: view)
+        reader.applyCategory(number: 2) // Idea
+        let idea = try XCTUnwrap(reader.selectedAnnotationID)
+        reader.saveInlineNote(annotationID: idea, text: "  Try this at work  ")
+        try select("Self-organization is the capacity", in: view)
+        reader.applyCategory(number: 3) // Question
+        let question = try XCTUnwrap(reader.selectedAnnotationID)
+        reader.saveInlineNote(annotationID: question, text: "How is this measured?")
+        try select("balancing feedback loop", in: view)
+        reader.applyCategory(number: 1) // Concept, note left empty
+        let plain = try XCTUnwrap(reader.selectedAnnotationID)
+        reader.saveInlineNote(annotationID: plain, text: "   ")
+
+        let byID = Dictionary(uniqueKeysWithValues: try app.store.annotations(bookId: book.id).map { ($0.id, $0) })
+        XCTAssertEqual(byID[idea]?.note, "Try this at work")
+        XCTAssertEqual(byID[question]?.title, "How is this measured?")
+        XCTAssertNil(byID[question]?.note)
+        XCTAssertNil(byID[plain]?.note)
+        XCTAssertEqual(reader.inlineNoteText(for: byID[question]!), "How is this measured?")
+    }
+
     func testRecolourMovesCategoryAndHitTestFindsHighlight() throws {
         let book = try importSample()
         let (reader, view) = openReader(book)

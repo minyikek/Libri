@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		04C1CF8275CB0146E9A2806E /* NotebookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC23308D0110063A23DFC34B /* NotebookView.swift */; };
 		1B9B904FB7695F177E6B58E5 /* systems-sampler.pdf in Resources */ = {isa = PBXBuildFile; fileRef = E030AFB5A6352F9F6799D11F /* systems-sampler.pdf */; };
+		2F28B40B96391AE54C9F7D98 /* InlineNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6578A5D9AF50E6B19727B4D /* InlineNote.swift */; };
 		37379B197A75F7168A9F9605 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF52889CD15FA93EBCF35FE /* AppModel.swift */; };
 		48FDF142237697D1DCFA6514 /* ReaderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2FCFECCC22B9CC57FF4BE2A /* ReaderModel.swift */; };
 		5DE29C11E73C08A1DCE41ABE /* LibriApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A0A168A49D3C16B940101AC /* LibriApp.swift */; };
@@ -45,6 +46,7 @@
 		BC23308D0110063A23DFC34B /* NotebookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotebookView.swift; sourceTree = "<group>"; };
 		BE03759A94A223F8FB8EDF3C /* AnnotationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationViews.swift; sourceTree = "<group>"; };
 		BFC2D01FAF28C8786FAB85BE /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		C6578A5D9AF50E6B19727B4D /* InlineNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineNote.swift; sourceTree = "<group>"; };
 		D2FCFECCC22B9CC57FF4BE2A /* ReaderModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderModel.swift; sourceTree = "<group>"; };
 		E009C53B443877F6A74A561C /* LibriAppTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LibriAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E030AFB5A6352F9F6799D11F /* systems-sampler.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "systems-sampler.pdf"; sourceTree = "<group>"; };
@@ -87,6 +89,7 @@
 			children = (
 				BE03759A94A223F8FB8EDF3C /* AnnotationViews.swift */,
 				0EF52889CD15FA93EBCF35FE /* AppModel.swift */,
+				C6578A5D9AF50E6B19727B4D /* InlineNote.swift */,
 				8A0A168A49D3C16B940101AC /* LibriApp.swift */,
 				BC23308D0110063A23DFC34B /* NotebookView.swift */,
 				7F5F6581E49EC84ACDB10BC4 /* PDFKitView.swift */,
@@ -224,6 +227,7 @@
 			files = (
 				60F8CEA5F50A1DFE03770EC5 /* AnnotationViews.swift in Sources */,
 				37379B197A75F7168A9F9605 /* AppModel.swift in Sources */,
+				2F28B40B96391AE54C9F7D98 /* InlineNote.swift in Sources */,
 				5DE29C11E73C08A1DCE41ABE /* LibriApp.swift in Sources */,
 				04C1CF8275CB0146E9A2806E /* NotebookView.swift in Sources */,
 				ADA5BB8377005C71B874EDC5 /* PDFKitView.swift in Sources */,

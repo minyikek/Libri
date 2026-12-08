@@ -10,8 +10,9 @@ struct HighlightPalette: View {
     var onEditNote: () -> Void
 
     var body: some View {
-        let selected = reader.selectedAnnotation
-        if reader.hasTextSelection || selected != nil {
+        // Only for fresh text selections: an existing highlight is edited in the note box beside it.
+        let selected: Annotation? = nil
+        if reader.hasTextSelection {
             HStack(spacing: 10) {
                 ForEach(Array(reader.app.pickerCategories.enumerated()), id: \.element.id) { index, category in
                     let isCurrent = selected?.categoryId == category.id

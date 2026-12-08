@@ -4,6 +4,7 @@ import LibriKit
 /// Highlight colours: each category owns one colour. Change, rename or hide them here.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
+    @AppStorage("opensNoteAfterHighlighting") private var opensNote = true
 
     var body: some View {
         Form {
@@ -14,10 +15,15 @@ struct SettingsView: View {
             } header: {
                 Text("Highlight colours")
             } footer: {
-                Text("Picking a colour picks the category. On Mac, select text and press 1–9.")
+                Text("Picking a colour picks the category. Select text and press 1–9 to highlight; press 1–9 again to switch the colour.")
             }
             Section {
                 Button("Restore default colours") { app.resetCategories() }
+            }
+            Section {
+                Toggle("Write a note after highlighting", isOn: $opensNote)
+            } footer: {
+                Text("A note box opens right next to each new highlight. Leave it empty for a plain highlight.")
             }
             Section("Notebooks") {
                 LabeledContent("Saved to", value: app.notebooksDirectory.path)

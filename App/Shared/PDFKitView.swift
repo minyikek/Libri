@@ -5,17 +5,25 @@ import LibriKit
 /// PDFView subclass that routes highlight shortcuts and taps on highlights to the reader.
 final class LibriPDFView: PDFView {
     weak var reader: ReaderModel?
+    #if os(macOS)
+    let notePopover = NotePopoverController()
+    #endif
 
     #if os(macOS)
     override func keyDown(with event: NSEvent) {
         // 1–9 with no modifiers apply a category to the selected text (1 = Concept, 2 = Idea, 3 = Question…).
         let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function])
         if mods.isEmpty, let chars = event.charactersIgnoringModifiers, let n = Int(chars), n >= 1, n <= 9,
-           reader?.highlightSelection(categoryNumber: n) == true {
+           reader?.applyCategory(number: n) == true {
             return
         }
         if event.keyCode == 53, reader?.selectedAnnotationID != nil { // Esc
             reader?.selectedAnnotationID = nil
+            return
+        }
+        // Return on a selected highlight reopens its note box.
+        if mods.isEmpty, event.keyCode == 36, let id = reader?.selectedAnnotationID {
+            showNoteEditor(for: id)
             return
         }
         super.keyDown(with: event)
@@ -26,6 +34,7 @@ final class LibriPDFView: PDFView {
         if event.clickCount == 1, currentSelection == nil || currentSelection?.string?.isEmpty != false,
            let id = reader?.annotationID(at: point, in: self) {
             reader?.selectedAnnotationID = id
+            showNoteEditor(for: id)
             return
         }
         reader?.selectedAnnotationID = nil
@@ -78,6 +87,20 @@ final class LibriPDFView: PDFView {
         guard let reader else { return }
         let point = gesture.location(in: self)
         reader.selectedAnnotationID = reader.annotationID(at: point, in: self)
+        if let id = reader.selectedAnnotationID { showNoteEditor(for: id) }
+    }
+
+    override var canBecomeFirstResponder: Bool { true }
+
+    // Hardware keyboard on iPad/iPhone: 1–9 highlight or recolour, like on Mac.
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        for press in presses {
+            guard let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty,
+                  let n = Int(key.charactersIgnoringModifiers), n >= 1, n <= 9,
+                  reader?.applyCategory(number: n) == true else { continue }
+            return
+        }
+        super.pressesBegan(presses, with: event)
     }
     #endif
 }
