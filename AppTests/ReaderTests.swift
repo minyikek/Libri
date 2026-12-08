@@ -348,7 +348,7 @@ final class ReaderTests: XCTestCase {
             print("THEME_PNG", url.path)
         }
         app.matteTexture = true
-        app.readingTheme = .paper
+        app.readingTheme = .eInk
         let (image, _) = render(page)
         let url = out.appendingPathComponent("libri-theme-paper-matte.png")
         if let dest = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil) {
@@ -360,14 +360,19 @@ final class ReaderTests: XCTestCase {
     func testThemeKeyCyclesAndIsRemembered() throws {
         app.readingTheme = .original
         app.cycleReadingTheme()
-        XCTAssertEqual(app.readingTheme, .paper)
+        XCTAssertEqual(app.readingTheme, .eInk)
+        app.cycleReadingTheme()
+        XCTAssertEqual(app.readingTheme, .softWhite)
+        app.cycleReadingTheme()
+        XCTAssertEqual(app.readingTheme, .sage)
         app.cycleReadingTheme()
         XCTAssertEqual(app.readingTheme, .night)
         XCTAssertEqual(UserDefaults.standard.string(forKey: "readingTheme"), "night")
         app.cycleReadingTheme()
         XCTAssertEqual(app.readingTheme, .original)
         XCTAssertEqual(PageStyle.current.theme, .original)
-        app.readingTheme = .paper
+        XCTAssertEqual(ReadingTheme(saved: "paper"), .eInk, "the old warm tone maps to E-ink")
+        app.readingTheme = .eInk
     }
 }
 

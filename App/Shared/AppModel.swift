@@ -27,8 +27,8 @@ final class AppModel {
 
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
-    /// Page tone: Original, Paper or Night. Applies to every book.
-    var readingTheme: ReadingTheme = ReadingTheme(rawValue: UserDefaults.standard.string(forKey: "readingTheme") ?? "") ?? .paper {
+    /// Page tone (Original, E-ink, Soft White, Sage, Night). Applies to every book.
+    var readingTheme: ReadingTheme = ReadingTheme(saved: UserDefaults.standard.string(forKey: "readingTheme")) ?? .eInk {
         didSet {
             UserDefaults.standard.set(readingTheme.rawValue, forKey: "readingTheme")
             applyPageStyle()
@@ -42,7 +42,7 @@ final class AppModel {
         }
     }
 
-    /// T in the reader: Original → Paper → Night → Original.
+    /// T in the reader: steps through the tones in menu order, then back to Original.
     func cycleReadingTheme() {
         let all = ReadingTheme.allCases
         readingTheme = all[(all.firstIndex(of: readingTheme)! + 1) % all.count]

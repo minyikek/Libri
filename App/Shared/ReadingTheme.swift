@@ -8,17 +8,26 @@ import AppKit
 import UIKit
 #endif
 
-/// How the page looks: the PDF as printed, warm paper, or a dim night page.
+/// How the page looks: the PDF as printed, three calm day tones, or a dim night page.
 /// Libri repaints the page itself (the PDF file is never changed), so any PDF gets the tone.
 enum ReadingTheme: String, CaseIterable, Identifiable, Sendable {
-    case original, paper, night
+    case original, eInk, softWhite, sage, night
 
     var id: String { rawValue }
+
+    /// Reads a saved choice; the old warm "paper" tone becomes E-ink grey.
+    init?(saved: String?) {
+        if saved == "paper" { self = .eInk; return }
+        guard let saved, let theme = ReadingTheme(rawValue: saved) else { return nil }
+        self = theme
+    }
 
     var name: String {
         switch self {
         case .original: "Original"
-        case .paper: "Paper"
+        case .eInk: "E-ink"
+        case .softWhite: "Soft White"
+        case .sage: "Sage"
         case .night: "Night"
         }
     }
@@ -26,7 +35,9 @@ enum ReadingTheme: String, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .original: "doc"
-        case .paper: "book.pages"
+        case .eInk: "book.pages"
+        case .softWhite: "sun.max"
+        case .sage: "leaf"
         case .night: "moon"
         }
     }
@@ -34,7 +45,9 @@ enum ReadingTheme: String, CaseIterable, Identifiable, Sendable {
     var detail: String {
         switch self {
         case .original: "The PDF as it is: white page, black text."
-        case .paper: "Warm off-white page with softer, lower-contrast text."
+        case .eInk: "Neutral light grey like an e-ink reader, with softer text and less glare."
+        case .softWhite: "Almost white, slightly softened, like clean printed paper."
+        case .sage: "A very faint green-grey that is easy on the eyes over long sessions."
         case .night: "Dim warm page with light sepia text, for reading in the dark."
         }
     }
@@ -43,20 +56,28 @@ enum ReadingTheme: String, CaseIterable, Identifiable, Sendable {
     nonisolated var page: (CGFloat, CGFloat, CGFloat) {
         switch self {
         case .original: (1, 1, 1)
-        case .paper: (0.961, 0.933, 0.863)   // #F5EEDC
-        case .night: (0.122, 0.102, 0.082)   // #1F1A15
+        case .eInk: Self.rgb(0xE8E7E2)
+        case .softWhite: Self.rgb(0xFAF9F6)
+        case .sage: Self.rgb(0xECF0E8)
+        case .night: Self.rgb(0x1F1A15)
         }
     }
 
     nonisolated var ink: (CGFloat, CGFloat, CGFloat) {
         switch self {
         case .original: (0, 0, 0)
-        case .paper: (0.180, 0.165, 0.141)   // #2E2A24
-        case .night: (0.800, 0.749, 0.647)   // #CCBFA5
+        case .eInk: Self.rgb(0x262626)
+        case .softWhite: Self.rgb(0x2A2A2A)
+        case .sage: Self.rgb(0x263027)
+        case .night: Self.rgb(0xCCBFA5)
         }
     }
 
-    /// The area around the pages.
+    nonisolated private static func rgb(_ v: Int) -> (CGFloat, CGFloat, CGFloat) {
+        (CGFloat((v >> 16) & 255) / 255, CGFloat((v >> 8) & 255) / 255, CGFloat(v & 255) / 255)
+    }
+
+    /// The area around the pages: a shade darker than the page.
     var surround: PlatformColor {
         switch self {
         #if os(macOS)
@@ -64,7 +85,9 @@ enum ReadingTheme: String, CaseIterable, Identifiable, Sendable {
         #else
         case .original: .secondarySystemBackground
         #endif
-        case .paper: PlatformColor(hex: "#DDD3BF")
+        case .eInk: PlatformColor(hex: "#D3D2CC")
+        case .softWhite: PlatformColor(hex: "#E6E4DF")
+        case .sage: PlatformColor(hex: "#D6DCD1")
         case .night: PlatformColor(hex: "#110E0B")
         }
     }
@@ -79,7 +102,7 @@ enum ReadingTheme: String, CaseIterable, Identifiable, Sendable {
 /// behind a lock rather than on the main actor.
 nonisolated enum PageStyle {
     struct Style: Sendable {
-        var theme: ReadingTheme = .paper
+        var theme: ReadingTheme = .eInk
         var matte = true
     }
     private static let lock = Mutex(Style())

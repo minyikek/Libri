@@ -266,7 +266,7 @@ struct ReadingThemeMenu: View {
         } label: {
             Label("Page: \(app.readingTheme.name)", systemImage: app.readingTheme.symbol)
         }
-        .help("Page tone: Original, Paper or Night (T)")
+        .help("Page tone: Original, E-ink, Soft White, Sage or Night (T)")
     }
 }
 
