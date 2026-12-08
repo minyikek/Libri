@@ -47,3 +47,29 @@ targets:
         ENABLE_APP_SANDBOX: NO
         ENABLE_HARDENED_RUNTIME: YES
         TARGETED_DEVICE_FAMILY: "1,2"
+
+  LibriAppTests:
+    type: bundle.unit-test
+    supportedDestinations: [macOS, iOS]
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: Libri
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.minyikek.libri.tests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        "TEST_HOST[sdk=macosx*]": "$(BUILT_PRODUCTS_DIR)/Libri.app/Contents/MacOS/Libri"
+        "TEST_HOST[sdk=iphone*]": "$(BUILT_PRODUCTS_DIR)/Libri.app/Libri"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+schemes:
+  Libri:
+    build:
+      targets:
+        Libri: all
+        LibriAppTests: [test]
+    test:
+      targets:
+        - LibriAppTests

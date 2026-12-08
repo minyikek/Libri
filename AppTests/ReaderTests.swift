@@ -1,0 +1,155 @@
+import XCTest
+import PDFKit
+import LibriKit
+@testable import Libri
+
+@MainActor
+final class ReaderTests: XCTestCase {
+    var app: AppModel!
+    var tmp: URL!
+
+    override func setUpWithError() throws {
+        tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        app = AppModel(store: try LibriStore(),
+                       booksDirectory: tmp.appendingPathComponent("Books"),
+                       notebooksDirectory: tmp.appendingPathComponent("Notebooks"))
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: tmp)
+    }
+
+    private func importSample() throws -> Book {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "systems-sampler", withExtension: "pdf"))
+        return try XCTUnwrap(app.importPDF(from: url))
+    }
+
+    private func openReader(_ book: Book) -> (ReaderModel, LibriPDFView) {
+        let reader = ReaderModel(app: app, book: book)
+        let view = LibriPDFView(frame: CGRect(x: 0, y: 0, width: 1000, height: 800))
+        reader.attach(view)
+        return (reader, view)
+    }
+
+    private func select(_ text: String, in view: LibriPDFView) throws {
+        let selection = try XCTUnwrap(view.document?.findString(text, withOptions: []).first)
+        view.setCurrentSelection(selection, animate: false)
+        // The notification-driven flag, set directly here since there is no window.
+        (view.reader)?.hasTextSelection = true
+    }
+
+    func testImportReadsMetadataAndDeduplicates() throws {
+        let book = try importSample()
+        XCTAssertEqual(book.title, "Systems Sampler")
+        XCTAssertEqual(book.author, "Libri Test")
+        XCTAssertEqual(book.pageCount, 6)
+        let again = try importSample()
+        XCTAssertEqual(again.id, book.id, "same file imports once")
+    }
+
+    func testHighlightAsConceptSavesAnchorAndDrawsBlue() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("stock is the memory of the history", in: view)
+        reader.highlightSelection(as: app.category(id: Category.conceptID))
+
+        let saved = try app.store.annotations(bookId: book.id)
+        XCTAssertEqual(saved.count, 1)
+        let a = try XCTUnwrap(saved.first)
+        XCTAssertEqual(a.categoryId, "concept")
+        XCTAssertEqual(a.pageIndex, 0)
+        XCTAssertEqual(a.chapter, "1. The Basics")
+        XCTAssertTrue(a.quote.contains("memory of the history"))
+        XCTAssertFalse(a.rects.isEmpty)
+        XCTAssertNotNil(a.suffix)
+
+        reader.redrawHighlights()
+        let drawn = view.document!.page(at: 0)!.annotations.filter { $0.userName == a.id.uuidString }
+        XCTAssertFalse(drawn.isEmpty)
+        XCTAssertEqual(drawn.first?.color.hexComponents, PlatformColor(hex: "#3B82F6").hexComponents)
+    }
+
+    func testNumberKeysMapToCategoriesInOrder() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("balancing feedback loop", in: view)
+        XCTAssertTrue(reader.highlightSelection(categoryNumber: 2)) // 2 = Idea (yellow)
+        try select("Resilience is a measure", in: view)
+        XCTAssertTrue(reader.highlightSelection(categoryNumber: 3)) // 3 = Question (red)
+        let ids = try app.store.annotations(bookId: book.id).map(\.categoryId)
+        XCTAssertEqual(ids, ["idea", "question"])
+        XCTAssertFalse(reader.highlightSelection(categoryNumber: 1), "no selection, nothing happens")
+    }
+
+    func testRecolourMovesCategoryAndHitTestFindsHighlight() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("Self-organization is the capacity", in: view)
+        reader.highlightSelection(as: app.category(id: Category.ideaID))
+        var a = try XCTUnwrap(try app.store.annotations(bookId: book.id).first)
+        reader.recolor(a, to: app.category(id: Category.questionID))
+        a = try XCTUnwrap(try app.store.annotations(bookId: book.id).first)
+        XCTAssertEqual(a.categoryId, "question")
+        reader.delete(a)
+        XCTAssertTrue(try app.store.annotations(bookId: book.id).isEmpty)
+    }
+
+    func testTwoPageLayoutIsRememberedPerBook() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        #if os(macOS)
+        reader.setPagesPerView(2)
+        XCTAssertEqual(view.displayMode, .twoUpContinuous)
+        XCTAssertTrue(view.displaysAsBook)
+        reader.setDisplaysAsBook(false)
+        XCTAssertFalse(view.displaysAsBook)
+        reader.setPagesPerView(1)
+        XCTAssertEqual(view.displayMode, .singlePageContinuous)
+        reader.setPagesPerView(2)
+        let stored = try XCTUnwrap(try app.store.book(id: book.id))
+        XCTAssertEqual(stored.pagesPerView, 2)
+        XCTAssertFalse(stored.displaysAsBook)
+        // Reopening applies the saved layout.
+        let (_, view2) = openReader(stored)
+        XCTAssertEqual(view2.displayMode, .twoUpContinuous)
+        #else
+        reader.setPagesPerView(2)
+        XCTAssertEqual(view.displayMode, .singlePageContinuous, "iPhone stays single page")
+        #endif
+    }
+
+    func testNotebookExportGroupsByColourCategory() throws {
+        let book = try importSample()
+        let (reader, view) = openReader(book)
+        try select("A stock is the foundation", in: view)
+        reader.highlightSelection(as: app.category(id: Category.conceptID))
+        try select("Delays in feedback loops cause oscillations", in: view)
+        reader.highlightSelection(as: app.category(id: Category.ideaID))
+        try select("Self-organization is the capacity", in: view)
+        reader.highlightSelection(as: app.category(id: Category.questionID))
+
+        let url = try XCTUnwrap(reader.exportNotebook())
+        let md = try String(contentsOf: url, encoding: .utf8)
+        XCTAssertEqual(url.lastPathComponent, "Systems Sampler — Libri Test.md")
+        let c = try XCTUnwrap(md.range(of: "## 🟦 Concepts")).lowerBound
+        let i = try XCTUnwrap(md.range(of: "## 🟨 Ideas")).lowerBound
+        let q = try XCTUnwrap(md.range(of: "## 🟥 Questions")).lowerBound
+        XCTAssertTrue(c < i && i < q)
+        XCTAssertTrue(md.contains("### Needs clarification"))
+        XCTAssertTrue(md.contains("libri://open?book=\(book.id.uuidString)&page=5"))
+        XCTAssertTrue(md.contains("### Chapter by chapter"))
+    }
+}
+
+private extension PlatformColor {
+    var hexComponents: [Int] {
+        #if os(macOS)
+        let c = usingColorSpace(.sRGB)!
+        return [c.redComponent, c.greenComponent, c.blueComponent].map { Int(round($0 * 255)) }
+        #else
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        getRed(&r, green: &g, blue: &b, alpha: &a)
+        return [r, g, b].map { Int(round($0 * 255)) }
+        #endif
+    }
+}

@@ -1,0 +1,418 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		04C1CF8275CB0146E9A2806E /* NotebookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC23308D0110063A23DFC34B /* NotebookView.swift */; };
+		37379B197A75F7168A9F9605 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EF52889CD15FA93EBCF35FE /* AppModel.swift */; };
+		48FDF142237697D1DCFA6514 /* ReaderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2FCFECCC22B9CC57FF4BE2A /* ReaderModel.swift */; };
+		5DE29C11E73C08A1DCE41ABE /* LibriApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A0A168A49D3C16B940101AC /* LibriApp.swift */; };
+		60F8CEA5F50A1DFE03770EC5 /* AnnotationViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE03759A94A223F8FB8EDF3C /* AnnotationViews.swift */; };
+		680B5E1B34BC3BE434082F43 /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFC2D01FAF28C8786FAB85BE /* ReaderView.swift */; };
+		68FA2B5B1A1E574ED7D518C4 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E35FC1B18DA6AF8876319C /* LibraryView.swift */; };
+		91F60F8719811F9C823BB39C /* Platform.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2C5A7C5700F5143859A7E2 /* Platform.swift */; };
+		ADA5BB8377005C71B874EDC5 /* PDFKitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5F6581E49EC84ACDB10BC4 /* PDFKitView.swift */; };
+		F0D2F13F867B1EF3B62F5D08 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52F669641FA5E0905935AA31 /* SettingsView.swift */; };
+		FE95F3C666A6E988CB45E2BF /* LibriKit in Frameworks */ = {isa = PBXBuildFile; productRef = 9C2044CF2CF8E4C13E0B473C /* LibriKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0EF52889CD15FA93EBCF35FE /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		1290D7EE67975CEB5724B7BE /* Libri.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Libri.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		52F669641FA5E0905935AA31 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		7238C519E142833FB366DAC7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7F5F6581E49EC84ACDB10BC4 /* PDFKitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFKitView.swift; sourceTree = "<group>"; };
+		8A0A168A49D3C16B940101AC /* LibriApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibriApp.swift; sourceTree = "<group>"; };
+		90EAD100315AFBE998A70952 /* LibriKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = LibriKit; path = LibriKit; sourceTree = SOURCE_ROOT; };
+		9E2C5A7C5700F5143859A7E2 /* Platform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Platform.swift; sourceTree = "<group>"; };
+		A6E35FC1B18DA6AF8876319C /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		BC23308D0110063A23DFC34B /* NotebookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotebookView.swift; sourceTree = "<group>"; };
+		BE03759A94A223F8FB8EDF3C /* AnnotationViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationViews.swift; sourceTree = "<group>"; };
+		BFC2D01FAF28C8786FAB85BE /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		D2FCFECCC22B9CC57FF4BE2A /* ReaderModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderModel.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CBF79AB43777D8054E076318 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FE95F3C666A6E988CB45E2BF /* LibriKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0D356ECC3A7ACAD446E1BE31 = {
+			isa = PBXGroup;
+			children = (
+				DB65407521CE81B540D88029 /* App */,
+				FB5BF91CEAC20A6A7BBC93B2 /* Packages */,
+				394AE00C620EE69402892B0C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		394AE00C620EE69402892B0C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1290D7EE67975CEB5724B7BE /* Libri.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8E56DE546439D59407AA5C61 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				BE03759A94A223F8FB8EDF3C /* AnnotationViews.swift */,
+				0EF52889CD15FA93EBCF35FE /* AppModel.swift */,
+				A6E35FC1B18DA6AF8876319C /* LibraryView.swift */,
+				8A0A168A49D3C16B940101AC /* LibriApp.swift */,
+				BC23308D0110063A23DFC34B /* NotebookView.swift */,
+				7F5F6581E49EC84ACDB10BC4 /* PDFKitView.swift */,
+				9E2C5A7C5700F5143859A7E2 /* Platform.swift */,
+				D2FCFECCC22B9CC57FF4BE2A /* ReaderModel.swift */,
+				BFC2D01FAF28C8786FAB85BE /* ReaderView.swift */,
+				52F669641FA5E0905935AA31 /* SettingsView.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		DB65407521CE81B540D88029 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				7238C519E142833FB366DAC7 /* Info.plist */,
+				8E56DE546439D59407AA5C61 /* Shared */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		FB5BF91CEAC20A6A7BBC93B2 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				90EAD100315AFBE998A70952 /* LibriKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F7D6574C92012A7B0A4D4E8F /* Libri */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 64C6E2D6A4A40D329CA8A4B4 /* Build configuration list for PBXNativeTarget "Libri" */;
+			buildPhases = (
+				2E372A7E8DD7E5E1F4EF133C /* Sources */,
+				CBF79AB43777D8054E076318 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Libri;
+			packageProductDependencies = (
+				9C2044CF2CF8E4C13E0B473C /* LibriKit */,
+			);
+			productName = Libri;
+			productReference = 1290D7EE67975CEB5724B7BE /* Libri.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A0D5C376DC126010159AA5CF /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					F7D6574C92012A7B0A4D4E8F = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = A702BC519D4D5ADDAE0F5FC4 /* Build configuration list for PBXProject "Libri" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0D356ECC3A7ACAD446E1BE31;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4686B822CCA5F27E06510CA3 /* XCLocalSwiftPackageReference "LibriKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 394AE00C620EE69402892B0C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				F7D6574C92012A7B0A4D4E8F /* Libri */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2E372A7E8DD7E5E1F4EF133C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				60F8CEA5F50A1DFE03770EC5 /* AnnotationViews.swift in Sources */,
+				37379B197A75F7168A9F9605 /* AppModel.swift in Sources */,
+				68FA2B5B1A1E574ED7D518C4 /* LibraryView.swift in Sources */,
+				5DE29C11E73C08A1DCE41ABE /* LibriApp.swift in Sources */,
+				04C1CF8275CB0146E9A2806E /* NotebookView.swift in Sources */,
+				ADA5BB8377005C71B874EDC5 /* PDFKitView.swift in Sources */,
+				91F60F8719811F9C823BB39C /* Platform.swift in Sources */,
+				48FDF142237697D1DCFA6514 /* ReaderModel.swift in Sources */,
+				680B5E1B34BC3BE434082F43 /* ReaderView.swift in Sources */,
+				F0D2F13F867B1EF3B62F5D08 /* SettingsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		01B177A344D8D4EC063DD6F1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		4BADC4DE99CBAB7A7DD9D469 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Libri;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportsDocumentBrowser = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.minyikek.libri;
+				PRODUCT_NAME = Libri;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AEAC46BF2D7A9189EEE2754E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		FBEEEA014A3624706B21A6D2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = App/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Libri;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportsDocumentBrowser = NO;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.minyikek.libri;
+				PRODUCT_NAME = Libri;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		64C6E2D6A4A40D329CA8A4B4 /* Build configuration list for PBXNativeTarget "Libri" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4BADC4DE99CBAB7A7DD9D469 /* Debug */,
+				FBEEEA014A3624706B21A6D2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A702BC519D4D5ADDAE0F5FC4 /* Build configuration list for PBXProject "Libri" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				01B177A344D8D4EC063DD6F1 /* Debug */,
+				AEAC46BF2D7A9189EEE2754E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4686B822CCA5F27E06510CA3 /* XCLocalSwiftPackageReference "LibriKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = LibriKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		9C2044CF2CF8E4C13E0B473C /* LibriKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LibriKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A0D5C376DC126010159AA5CF /* Project object */;
+}

@@ -20,6 +20,16 @@ final class AppModel {
 
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
+    /// For tests: an isolated store and folders.
+    init(store: LibriStore, booksDirectory: URL, notebooksDirectory: URL) {
+        self.store = store
+        self.booksDirectory = booksDirectory
+        self.notebooksDirectory = notebooksDirectory
+        try? FileManager.default.createDirectory(at: booksDirectory, withIntermediateDirectories: true)
+        categories = (try? store.categories()) ?? Category.builtIns
+        startObserving()
+    }
+
     init() {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -33,10 +43,14 @@ final class AppModel {
         notebooksDirectory = documents.appendingPathComponent("Notebooks", isDirectory: true)
         #endif
         try? fm.createDirectory(at: booksDirectory, withIntermediateDirectories: true)
-        try? fm.createDirectory(at: notebooksDirectory, withIntermediateDirectories: true)
+        // The Notebooks folder is created on first export, so launching never touches ~/Documents.
 
         do {
-            store = try LibriStore(path: support.appendingPathComponent("libri.sqlite").path)
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+                store = try LibriStore() // unit tests: never touch the real library
+            } else {
+                store = try LibriStore(path: support.appendingPathComponent("libri.sqlite").path)
+            }
         } catch {
             fatalError("Could not open Libri database: \(error)")
         }
@@ -145,6 +159,7 @@ final class AppModel {
     func exportNotebook(for book: Book) -> URL? {
         let url = notebookURL(for: book)
         do {
+            try FileManager.default.createDirectory(at: notebooksDirectory, withIntermediateDirectories: true)
             try notebookMarkdown(for: book).write(to: url, atomically: true, encoding: .utf8)
             return url
         } catch {

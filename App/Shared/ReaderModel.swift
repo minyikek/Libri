@@ -235,10 +235,20 @@ final class ReaderModel {
     func delete(_ annotation: Annotation) {
         if selectedAnnotationID == annotation.id { selectedAnnotationID = nil }
         do { try app.store.deleteAnnotation(id: annotation.id) } catch { app.lastError = error.localizedDescription }
+        reloadAnnotations()
     }
 
     private func save(_ annotation: Annotation) {
         do { try app.store.save(annotation) } catch { app.lastError = error.localizedDescription }
+        reloadAnnotations()
+    }
+
+    /// Updates the page immediately after an edit, without waiting for the database observation.
+    private func reloadAnnotations() {
+        guard let list = try? app.store.annotations(bookId: book.id) else { return }
+        annotations = list
+        notebookIsStale = true
+        redrawHighlights()
     }
 
     /// Up to 32 characters either side of the quote on its page, to re-find it in another copy.

@@ -2,6 +2,43 @@
 
 A native macOS and iPhone PDF reader for active study: annotate, draw, and write questions and concepts linked to the page. Built entirely in Swift (SwiftUI, PDFKit, PencilKit, GRDB/SQLite, CloudKit).
 
+## What works today (v0.1)
+
+- **Library:** add PDFs with the + button (⌘O), drag and drop, or "Open With ▸ Libri". The same file is only imported once.
+- **Reader:** the book fills the window. The contents sidebar and the annotations panel start closed. Toggle them from the toolbar, the View menu, ⌃⌘S (contents) or ⌃⌘I (annotations). Libri remembers your page.
+- **One or two pages (Mac):** toolbar switch or ⌘1 / ⌘2. View ▸ Show Cover Separately pairs pages like a printed book. Remembered per book.
+- **Colour = category:** select text, then tap a colour in the palette at the bottom, right-click ▸ Highlight as…, or press 1–9 on Mac.
+  - 1 🟦 Concept · 2 🟨 Idea · 3 🟥 Question (needs clarification) · 4 🟪 Look back · 5 🟩 Key quote · 6 🩵 Example · 7 🟧 Pushback · 8 🩷 Connection · 9 ⬛ Action
+  - Click a highlight to recolour it, add a note, or delete it. Change colours and names in Settings (⌘,).
+- **Notebook:** the Notebook panel shows every annotation grouped by colour category with a summary on top. Export writes `Title — Author.md` to `~/Documents/Libri Notebooks` (on iPhone: Files ▸ On My iPhone ▸ Libri ▸ Notebooks). It is also exported automatically when you close a book. Page links (`libri://…`) open Libri at that spot.
+
+## Build and run
+
+Requires Xcode 27 (macOS 15+ / iOS 18+ deployment targets) and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+
+```bash
+xcodegen generate        # regenerate Libri.xcodeproj after editing project.yml
+open Libri.xcodeproj     # run the "Libri" scheme on My Mac or an iPhone simulator
+```
+
+Tests:
+
+```bash
+(cd LibriKit && swift test)                                   # model, database, notebook renderer
+xcodebuild -scheme Libri -destination 'platform=macOS' test   # reader: highlighting, layouts, export
+```
+
+To run on a real iPhone, set your Apple ID team under Signing & Capabilities.
+
+## Layout
+
+- `LibriKit/`: Swift package with the data model, GRDB database and Markdown notebook renderer (no UI).
+- `App/Shared/`: the SwiftUI app for macOS and iOS.
+- `AppTests/`: reader tests run inside the app.
+- `docs/`: decisions and research.
+
+## Docs
+
 - Architecture: [docs/adr/0002-swift-only.md](docs/adr/0002-swift-only.md) (supersedes [0001](docs/adr/0001-architecture.md))
 - Markdown notebook export and summary: [docs/adr/0003-book-notebook-export.md](docs/adr/0003-book-notebook-export.md)
 - Research and roadmap: [docs/research.md](docs/research.md)
