@@ -239,6 +239,12 @@ public enum LibriLink {
         public var book: UUID
         public var pageIndex: Int
         public var annotation: UUID?
+
+        public init(book: UUID, pageIndex: Int, annotation: UUID? = nil) {
+            self.book = book
+            self.pageIndex = pageIndex
+            self.annotation = annotation
+        }
     }
 
     public static func parse(_ url: URL) -> Target? {

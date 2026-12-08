@@ -1,0 +1,230 @@
+import SwiftUI
+import PDFKit
+import LibriKit
+
+/// The reading screen. The book is the focus: every sidebar and panel starts closed.
+struct ReaderView: View {
+    @Environment(AppModel.self) private var app
+    let book: Book
+    @State private var reader: ReaderModel?
+
+    var body: some View {
+        Group {
+            if let reader {
+                ReaderContent(reader: reader)
+            } else {
+                ProgressView()
+            }
+        }
+        .onAppear {
+            if reader == nil { reader = ReaderModel(app: app, book: book) }
+        }
+        .onDisappear {
+            reader?.exportNotebookIfNeeded()
+            reader?.stop()
+        }
+    }
+}
+
+enum InspectorTab: String, CaseIterable, Identifiable {
+    case annotations = "Annotations"
+    case notebook = "Notebook"
+    var id: String { rawValue }
+}
+
+private struct ReaderContent: View {
+    @Bindable var reader: ReaderModel
+
+    // Sidebars closed by default (not remembered between books).
+    #if os(macOS)
+    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
+    @State private var showInspector = false
+    #else
+    @State private var sheet: ReaderSheet?
+    #endif
+    @State private var inspectorTab: InspectorTab = .annotations
+
+    var body: some View {
+        #if os(macOS)
+        NavigationSplitView(columnVisibility: $columnVisibility) {
+            OutlineSidebar(reader: reader)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 360)
+        } detail: {
+            page
+                .inspector(isPresented: $showInspector) {
+                    InspectorPanel(reader: reader, tab: $inspectorTab)
+                        .inspectorColumnWidth(min: 280, ideal: 340, max: 480)
+                }
+                .toolbar { macToolbar }
+        }
+        .navigationTitle(reader.book.title)
+        .navigationSubtitle(pageSubtitle)
+        .focusedSceneValue(\.reader, reader)
+        .onChange(of: reader.selectedAnnotationID) { _, id in
+            if id != nil, showInspector { inspectorTab = .annotations }
+        }
+        #else
+        page
+            .navigationTitle(reader.book.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { phoneToolbar }
+            .sheet(item: $sheet) { sheet in
+                NavigationStack {
+                    Group {
+                        switch sheet {
+                        case .outline: OutlineSidebar(reader: reader, onSelect: { self.sheet = nil })
+                        case .annotations: AnnotationsPanel(reader: reader, onJump: { self.sheet = nil })
+                        case .notebook: NotebookView(reader: reader)
+                        case .note: AnnotationsPanel(reader: reader, onJump: { self.sheet = nil }, editingOnly: true)
+                        }
+                    }
+                    .toolbar { Button("Done") { self.sheet = nil } }
+                }
+                .presentationDetents([.medium, .large])
+            }
+        #endif
+    }
+
+    private var page: some View {
+        PDFKitView(reader: reader)
+            .ignoresSafeArea(edges: .bottom)
+            .overlay(alignment: .bottom) {
+                HighlightPalette(reader: reader, onEditNote: openNote)
+                    .padding(.bottom, 20)
+            }
+    }
+
+    private var pageSubtitle: String {
+        guard let doc = reader.document, doc.pageCount > 0 else { return "" }
+        let label = doc.page(at: reader.currentPageIndex)?.label
+        let number = reader.currentPageIndex + 1
+        if let label, label != String(number) { return "Page \(label) (\(number) of \(doc.pageCount))" }
+        return "Page \(number) of \(doc.pageCount)"
+    }
+
+    private func openNote() {
+        #if os(macOS)
+        inspectorTab = .annotations
+        showInspector = true
+        #else
+        sheet = .note
+        #endif
+    }
+
+    #if os(macOS)
+    @ToolbarContentBuilder
+    private var macToolbar: some ToolbarContent {
+        ToolbarItem(placement: .principal) {
+            Picker("Page layout", selection: Binding(
+                get: { reader.pagesPerView },
+                set: { reader.setPagesPerView($0) }
+            )) {
+                Label("Single Page", systemImage: "rectangle.portrait").tag(1)
+                Label("Two Pages", systemImage: "book.pages").tag(2)
+            }
+            .pickerStyle(.segmented)
+            .help("Single page (⌘1) or two pages side by side (⌘2)")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                inspectorTab = .notebook
+                showInspector = true
+            } label: {
+                Label("Notebook", systemImage: "text.book.closed")
+            }
+            .help("Show this book’s notebook")
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                showInspector.toggle()
+            } label: {
+                Label("Annotations", systemImage: "sidebar.right")
+            }
+            .help("Show or hide annotations (⌃⌘I)")
+        }
+    }
+    #else
+    @ToolbarContentBuilder
+    private var phoneToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .bottomBar) {
+            Button { sheet = .outline } label: { Label("Contents", systemImage: "list.bullet") }
+            Spacer()
+            Text("\(reader.currentPageIndex + 1) / \(reader.document?.pageCount ?? 0)")
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button { sheet = .annotations } label: { Label("Annotations", systemImage: "highlighter") }
+            Button { sheet = .notebook } label: { Label("Notebook", systemImage: "text.book.closed") }
+        }
+    }
+    #endif
+}
+
+#if os(iOS)
+enum ReaderSheet: String, Identifiable {
+    case outline, annotations, notebook, note
+    var id: String { rawValue }
+}
+#endif
+
+// MARK: - Inspector (Mac right panel)
+
+struct InspectorPanel: View {
+    @Bindable var reader: ReaderModel
+    @Binding var tab: InspectorTab
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("Panel", selection: $tab) {
+                ForEach(InspectorTab.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(10)
+            Divider()
+            switch tab {
+            case .annotations: AnnotationsPanel(reader: reader)
+            case .notebook: NotebookView(reader: reader)
+            }
+        }
+    }
+}
+
+// MARK: - Outline sidebar
+
+struct OutlineSidebar: View {
+    let reader: ReaderModel
+    var onSelect: () -> Void = {}
+
+    var body: some View {
+        Group {
+            if reader.outline.isEmpty {
+                ContentUnavailableView("No contents", systemImage: "list.bullet.indent",
+                                       description: Text("This PDF has no table of contents."))
+            } else {
+                List {
+                    OutlineGroup(reader.outline, children: \.children) { item in
+                        Button {
+                            if let page = item.pageIndex { reader.go(toPageIndex: page) }
+                            onSelect()
+                        } label: {
+                            HStack {
+                                Text(item.title).lineLimit(2)
+                                Spacer()
+                                if let page = item.pageIndex {
+                                    Text(reader.document?.page(at: page)?.label ?? "\(page + 1)")
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .listStyle(.sidebar)
+            }
+        }
+        .navigationTitle("Contents")
+    }
+}

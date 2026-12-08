@@ -1,0 +1,155 @@
+import Foundation
+import PDFKit
+import CryptoKit
+import LibriKit
+import Observation
+
+/// App-wide state: the database, where files live, the library, and categories.
+@Observable
+final class AppModel {
+    let store: LibriStore
+    let booksDirectory: URL
+    let notebooksDirectory: URL
+
+    private(set) var books: [Book] = []
+    private(set) var categories: [LibriKit.Category] = Category.builtIns
+    var lastError: String?
+
+    /// Where a `libri://` link asked to go, consumed by the reader for that book.
+    var pendingJump: LibriLink.Target?
+
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+
+    init() {
+        let fm = FileManager.default
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Libri", isDirectory: true)
+        booksDirectory = support.appendingPathComponent("Books", isDirectory: true)
+        // Visible to the user: ~/Documents/Libri Notebooks on Mac, Files ▸ On My iPhone ▸ Libri ▸ Notebooks on iPhone.
+        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        #if os(macOS)
+        notebooksDirectory = documents.appendingPathComponent("Libri Notebooks", isDirectory: true)
+        #else
+        notebooksDirectory = documents.appendingPathComponent("Notebooks", isDirectory: true)
+        #endif
+        try? fm.createDirectory(at: booksDirectory, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: notebooksDirectory, withIntermediateDirectories: true)
+
+        do {
+            store = try LibriStore(path: support.appendingPathComponent("libri.sqlite").path)
+        } catch {
+            fatalError("Could not open Libri database: \(error)")
+        }
+        startObserving()
+    }
+
+    private func startObserving() {
+        let store = store
+        tasks.append(Task { [weak self] in
+            do {
+                for try await books in store.observeBooks() { self?.books = books }
+            } catch { self?.lastError = error.localizedDescription }
+        })
+        tasks.append(Task { [weak self] in
+            do {
+                for try await categories in store.observeCategories() { self?.categories = categories }
+            } catch { self?.lastError = error.localizedDescription }
+        })
+    }
+
+    // MARK: Categories
+
+    /// Categories in picker order (hidden ones and plain Highlight left out of the number keys).
+    var pickerCategories: [LibriKit.Category] {
+        categories.filter { !$0.isHidden }.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    func category(id: String) -> LibriKit.Category {
+        categories.first { $0.id == id }
+            ?? categories.first { $0.id == Category.highlightID }
+            ?? Category.builtIns.last!
+    }
+
+    func save(_ category: LibriKit.Category) {
+        do { try store.save(category) } catch { lastError = error.localizedDescription }
+    }
+
+    func resetCategories() {
+        do { try store.resetBuiltInCategories() } catch { lastError = error.localizedDescription }
+    }
+
+    // MARK: Library
+
+    func fileURL(for book: Book) -> URL {
+        booksDirectory.appendingPathComponent(book.fileName)
+    }
+
+    /// Copies a PDF into the library. Returns the existing book if the same file was imported before.
+    @discardableResult
+    func importPDF(from url: URL) -> Book? {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let data = try Data(contentsOf: url)
+            let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            if let existing = try store.book(contentHash: hash) { return existing }
+
+            guard let document = PDFDocument(data: data) else {
+                lastError = "“\(url.lastPathComponent)” isn’t a readable PDF."
+                return nil
+            }
+            let attributes = document.documentAttributes ?? [:]
+            let metaTitle = (attributes[PDFDocumentAttribute.titleAttribute] as? String)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let author = (attributes[PDFDocumentAttribute.authorAttribute] as? String)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = (metaTitle?.isEmpty == false ? metaTitle! : url.deletingPathExtension().lastPathComponent)
+
+            let id = UUID()
+            let fileName = "\(id.uuidString).pdf"
+            try data.write(to: booksDirectory.appendingPathComponent(fileName), options: .atomic)
+            let book = Book(id: id, title: title, author: author?.isEmpty == true ? nil : author,
+                            contentHash: hash, fileName: fileName, pageCount: document.pageCount)
+            try store.save(book)
+            return book
+        } catch {
+            lastError = error.localizedDescription
+            return nil
+        }
+    }
+
+    func delete(_ book: Book) {
+        do {
+            try store.deleteBook(id: book.id)
+            try? FileManager.default.removeItem(at: fileURL(for: book))
+        } catch { lastError = error.localizedDescription }
+    }
+
+    func save(_ book: Book) {
+        do { try store.save(book) } catch { lastError = error.localizedDescription }
+    }
+
+    // MARK: Notebook
+
+    func notebookMarkdown(for book: Book) -> String {
+        let annotations = (try? store.annotations(bookId: book.id)) ?? []
+        return NotebookRenderer.render(book: book, annotations: annotations, categories: categories)
+    }
+
+    func notebookURL(for book: Book) -> URL {
+        notebooksDirectory.appendingPathComponent(NotebookRenderer.fileName(for: book))
+    }
+
+    /// Writes the book's notebook to the Notebooks folder and returns its URL.
+    @discardableResult
+    func exportNotebook(for book: Book) -> URL? {
+        let url = notebookURL(for: book)
+        do {
+            try notebookMarkdown(for: book).write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            lastError = "Couldn’t write the notebook: \(error.localizedDescription)"
+            return nil
+        }
+    }
+}
