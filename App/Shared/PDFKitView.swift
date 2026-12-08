@@ -21,6 +21,14 @@ final class LibriPDFView: PDFView {
             reader?.selectedAnnotationID = nil
             return
         }
+        // Single keys while reading (no modifiers, page has focus): N = notes, B = notebook.
+        if mods.isEmpty, let key = event.charactersIgnoringModifiers?.lowercased(), let reader {
+            switch key {
+            case "n": reader.togglePanel(.annotations); return
+            case "b": reader.togglePanel(.notebook); return
+            default: break
+            }
+        }
         // Return on a selected highlight reopens its note box.
         if mods.isEmpty, event.keyCode == 36, let id = reader?.selectedAnnotationID {
             showNoteEditor(for: id)
@@ -95,6 +103,12 @@ final class LibriPDFView: PDFView {
     // Hardware keyboard on iPad/iPhone: 1–9 highlight or recolour, like on Mac.
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         for press in presses {
+            if let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate, .shift]).isEmpty,
+               ["n", "b"].contains(key.charactersIgnoringModifiers.lowercased()) {
+                NotificationCenter.default.post(name: .libriTogglePanel, object: reader,
+                                                userInfo: ["tab": key.charactersIgnoringModifiers.lowercased()])
+                return
+            }
             guard let key = press.key, key.modifierFlags.intersection([.command, .control, .alternate]).isEmpty,
                   let n = Int(key.charactersIgnoringModifiers), n >= 1, n <= 9,
                   reader?.applyCategory(number: n) == true else { continue }
@@ -164,4 +178,9 @@ struct PDFKitView: PlatformViewRepresentable {
         NotificationCenter.default.removeObserver(coordinator)
     }
     #endif
+}
+
+extension Notification.Name {
+    /// iPhone/iPad keyboard: N or B pressed on the page; the reader screen opens the matching sheet.
+    static let libriTogglePanel = Notification.Name("libriTogglePanel")
 }

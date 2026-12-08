@@ -69,6 +69,11 @@ private struct ReaderContent: View {
             .navigationTitle(reader.book.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { phoneToolbar }
+            .onReceive(NotificationCenter.default.publisher(for: .libriTogglePanel)) { note in
+                guard (note.object as AnyObject?) === reader, let tab = note.userInfo?["tab"] as? String else { return }
+                let target: ReaderSheet = tab == "b" ? .notebook : .annotations
+                sheet = sheet == target ? nil : target
+            }
             .sheet(item: $sheet) { sheet in
                 NavigationStack {
                     Group {
@@ -132,7 +137,7 @@ private struct ReaderContent: View {
             } label: {
                 Label("Notebook", systemImage: "text.book.closed")
             }
-            .help("Show or hide this book’s notebook (⇧⌘B)")
+            .help("Show or hide this book’s notebook (B or ⇧⌘B)")
         }
         ToolbarItem(placement: .primaryAction) {
             Button {
@@ -140,7 +145,7 @@ private struct ReaderContent: View {
             } label: {
                 Label("Notes", systemImage: "sidebar.right")
             }
-            .help("Show or hide your notes so far (⇧⌘N)")
+            .help("Show or hide your notes so far (N or ⇧⌘N)")
         }
     }
     #else
