@@ -18,6 +18,9 @@ final class AppModel {
     /// Where a `libri://` link asked to go, consumed by the reader for that book.
     var pendingJump: LibriLink.Target?
 
+    /// The book open in the front window, so the sidebar can show its contents.
+    weak var activeReader: ReaderModel?
+
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
 
     /// For tests: an isolated store and folders.

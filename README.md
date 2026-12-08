@@ -4,8 +4,8 @@ A native macOS and iPhone PDF reader for active study: annotate, draw, and write
 
 ## What works today (v0.1)
 
-- **Library:** add PDFs with the + button (⌘O), drag and drop, or "Open With ▸ Libri". The same file is only imported once.
-- **Reader:** the book fills the window. The contents sidebar and the annotations panel start closed. Toggle them from the toolbar, the View menu, ⌃⌘S (contents) or ⌃⌘I (annotations). Libri remembers your page.
+- **Library in the sidebar:** one window, with your books in the left sidebar. Add PDFs with the + button (⌘O), drag and drop onto the window, or "Open With ▸ Libri". The same file is only imported once. When a book is open, the sidebar also has a Contents tab.
+- **Reader:** the book fills the window. The sidebar and the annotations panel start closed (the sidebar opens only when no book is chosen). Toggle them from the toolbar, the View menu, ⌃⌘S (sidebar) or ⌃⌘I (annotations). Libri reopens the last book at your page.
 - **One or two pages (Mac):** toolbar switch or ⌘1 / ⌘2. View ▸ Show Cover Separately pairs pages like a printed book. Remembered per book.
 - **Colour = category:** select text, then tap a colour in the palette at the bottom, right-click ▸ Highlight as…, or press 1–9 on Mac.
   - 1 🟦 Concept · 2 🟨 Idea · 3 🟥 Question (needs clarification) · 4 🟪 Look back · 5 🟩 Key quote · 6 🩵 Example · 7 🟧 Pushback · 8 🩷 Connection · 9 ⬛ Action

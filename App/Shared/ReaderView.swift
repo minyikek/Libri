@@ -18,10 +18,19 @@ struct ReaderView: View {
         }
         .onAppear {
             if reader == nil { reader = ReaderModel(app: app, book: book) }
+            app.activeReader = reader
+        }
+        .onChange(of: app.pendingJump) { _, jump in
+            // A libri:// link for the book that's already open.
+            if let jump, let reader, jump.book == reader.book.id, reader.pdfView != nil {
+                app.pendingJump = nil
+                reader.go(to: jump)
+            }
         }
         .onDisappear {
             reader?.exportNotebookIfNeeded()
             reader?.stop()
+            if app.activeReader === reader { app.activeReader = nil }
         }
     }
 }
@@ -35,9 +44,8 @@ enum InspectorTab: String, CaseIterable, Identifiable {
 private struct ReaderContent: View {
     @Bindable var reader: ReaderModel
 
-    // Sidebars closed by default (not remembered between books).
+    // The annotations panel starts closed (not remembered between books).
     #if os(macOS)
-    @State private var columnVisibility: NavigationSplitViewVisibility = .detailOnly
     @State private var showInspector = false
     #else
     @State private var sheet: ReaderSheet?
@@ -46,17 +54,12 @@ private struct ReaderContent: View {
 
     var body: some View {
         #if os(macOS)
-        NavigationSplitView(columnVisibility: $columnVisibility) {
-            OutlineSidebar(reader: reader)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 360)
-        } detail: {
-            page
-                .inspector(isPresented: $showInspector) {
-                    InspectorPanel(reader: reader, tab: $inspectorTab)
-                        .inspectorColumnWidth(min: 280, ideal: 340, max: 480)
-                }
-                .toolbar { macToolbar }
-        }
+        page
+            .inspector(isPresented: $showInspector) {
+                InspectorPanel(reader: reader, tab: $inspectorTab)
+                    .inspectorColumnWidth(min: 280, ideal: 340, max: 480)
+            }
+            .toolbar { macToolbar }
         .navigationTitle(reader.book.title)
         .navigationSubtitle(pageSubtitle)
         .focusedSceneValue(\.reader, reader)

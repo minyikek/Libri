@@ -7,30 +7,18 @@ struct LibriApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        Window("Library", id: "library") {
-            LibraryView()
+        WindowGroup {
+            RootView()
                 .environment(app)
-                .frame(minWidth: 520, minHeight: 400)
+                .frame(minWidth: 640, minHeight: 480)
                 .onOpenURL { handle($0) }
         }
+        .defaultSize(width: 1200, height: 860)
         .commands {
             SidebarCommands()
             InspectorCommands()
             ReaderCommands()
         }
-
-        // One window per book, so the book fills its own window.
-        WindowGroup("Book", id: "book", for: UUID.self) { $bookID in
-            if let bookID, let book = app.books.first(where: { $0.id == bookID }) {
-                ReaderView(book: book)
-                    .environment(app)
-                    .frame(minWidth: 480, minHeight: 400)
-            } else {
-                ContentUnavailableView("Book not found", systemImage: "book.closed")
-            }
-        }
-        .defaultSize(width: 1100, height: 820)
-        .handlesExternalEvents(matching: [])
 
         Settings {
             SettingsView()
@@ -38,7 +26,7 @@ struct LibriApp: App {
         }
         #else
         WindowGroup {
-            LibraryView()
+            RootView()
                 .environment(app)
                 .onOpenURL { handle($0) }
         }
