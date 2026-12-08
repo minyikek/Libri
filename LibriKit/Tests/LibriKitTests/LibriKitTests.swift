@@ -265,3 +265,17 @@ import Testing
         #expect(md.contains(") #exam #method"))
     }
 }
+
+@Suite struct LibraryOrderTests {
+    @Test func openingABookDoesNotReorderTheLibrary() throws {
+        let store = try LibriStore()
+        var older = Book(title: "Older", contentHash: "a", fileName: "a.pdf", pageCount: 1)
+        older.addedAt = Date(timeIntervalSinceNow: -100)
+        let newer = Book(title: "Newer", contentHash: "b", fileName: "b.pdf", pageCount: 1)
+        try store.save(older); try store.save(newer)
+        #expect(try store.books().map(\.title) == ["Newer", "Older"])
+        older.openedAt = Date()
+        try store.save(older)
+        #expect(try store.books().map(\.title) == ["Newer", "Older"])
+    }
+}

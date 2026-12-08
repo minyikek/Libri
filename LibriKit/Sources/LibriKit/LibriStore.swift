@@ -119,10 +119,11 @@ public final class LibriStore: Sendable {
         return migrator
     }
 
-    /// Books in the library (removed ones are left out), most recently opened first.
+    /// Books in the library (removed ones are left out), newest added first. The order stays put
+    /// when you open or switch books.
     static var libraryRequest: QueryInterfaceRequest<Book> {
         Book.filter(Column("removedAt") == nil)
-            .order(Column("openedAt").desc, Column("addedAt").desc)
+            .order(Column("addedAt").desc, Column("title").collating(.localizedCaseInsensitiveCompare))
     }
 
     // MARK: Books

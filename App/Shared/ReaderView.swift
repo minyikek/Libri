@@ -58,6 +58,7 @@ private struct ReaderContent: View {
                     .inspectorColumnWidth(min: 280, ideal: 340, max: 480)
             }
             .toolbar { macToolbar }
+            .pageToneToolbar(reader.app.readingTheme, bars: .windowToolbar)
         .navigationTitle(reader.book.title)
         .navigationSubtitle(pageSubtitle)
         .focusedSceneValue(\.reader, reader)
@@ -69,6 +70,7 @@ private struct ReaderContent: View {
             .navigationTitle(reader.book.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { phoneToolbar }
+            .pageToneToolbar(reader.app.readingTheme, bars: .navigationBar, .bottomBar)
             .onReceive(NotificationCenter.default.publisher(for: .libriTogglePanel)) { note in
                 guard (note.object as AnyObject?) === reader, let tab = note.userInfo?["tab"] as? String else { return }
                 let target: ReaderSheet = tab == "b" ? .notebook : .annotations
@@ -265,5 +267,20 @@ struct ReadingThemeMenu: View {
             Label("Page: \(app.readingTheme.name)", systemImage: app.readingTheme.symbol)
         }
         .help("Page tone: Original, Paper or Night (T)")
+    }
+}
+
+extension View {
+    /// Tints the bars around the book to the page tone (white, paper or night), with text and
+    /// icons that stay readable on it.
+    func pageToneToolbar(_ theme: ReadingTheme, bars: ToolbarPlacement...) -> some View {
+        var view = AnyView(self)
+        for bar in bars {
+            view = AnyView(view
+                .toolbarBackground(theme.pageColor, for: bar)
+                .toolbarBackgroundVisibility(.visible, for: bar)
+                .toolbarColorScheme(theme.isDark ? .dark : .light, for: bar))
+        }
+        return view
     }
 }

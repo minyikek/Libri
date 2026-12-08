@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import SwiftUI
 import Synchronization
 #if os(macOS)
 import AppKit
@@ -69,6 +70,9 @@ enum ReadingTheme: String, CaseIterable, Identifiable, Sendable {
     }
 
     nonisolated var isDark: Bool { self == .night }
+
+    /// The page colour, for the bars around the book.
+    var pageColor: Color { Color(red: page.0, green: page.1, blue: page.2) }
 }
 
 /// What the page renderer draws with. Pages are drawn on background threads, so this lives
