@@ -17,6 +17,17 @@ Stack at a glance: **SwiftUI** · **PDFKit** · **PencilKit** · **GRDB/SQLite +
 
 **Use PDFKit.** Host `PDFView` in SwiftUI with `NSViewRepresentable` / `UIViewRepresentable`. Get page text with `PDFPage.string`, selections with `PDFSelection` (its `selectionsByLine()` and `bounds(for:)` give the rectangles to store), and the table of contents from `PDFDocument.outlineRoot`.
 
+### Reader layout: the book comes first
+
+The page is the main focus. **Sidebars are closed by default** every time a book opens; you open them when you need them.
+
+- **Mac:** `NavigationSplitView` with `columnVisibility` starting at `.detailOnly`, so the library/outline sidebar is hidden. The annotations and notebook panel on the right is a SwiftUI `.inspector(isPresented:)` that starts `false`. Standard shortcuts: ⌃⌘S toggles the left sidebar, ⌥⌘I (or ⌥⌘0) the right panel, both also in the View menu and as toolbar buttons.
+- Opening a panel is a temporary choice: it is not saved per book, so the next book opens clean. A Settings option ("Remember sidebar state") can change that for people who prefer it.
+- The toolbar stays minimal (back to library, page layout, search, sidebar toggles). In full screen the toolbar auto-hides (`.windowToolbarFullScreenVisibility(.onHover)` on macOS 15+), leaving only the page.
+- **iPhone:** the PDF fills the screen; tapping the page shows or hides the top and bottom bars. Outline, annotations and notebook open as sheets (`.sheet` with `.presentationDetents([.medium, .large])`), never side panels.
+- **iPad:** same as Mac, with sidebars hidden by default (`NavigationSplitView` in `.detailOnly`).
+- Search results and jump-to-annotation should not force a sidebar open; they move the page and show a brief highlight.
+
 ### Page layout: one page or two pages (Mac)
 
 On macOS the reader can switch between **single page** and **two pages side by side** (a book spread).
@@ -62,7 +73,7 @@ Core entities (Swift structs, SQLite tables):
   - optional character range in the extracted page text
 
   This mirrors the W3C Web Annotation "TextQuoteSelector + position" idea, so anchors can be re-found if the user opens a different edition or a re-OCR'd file.
-- **Category**: id, name, emoji/colour, sort order, `builtInKind` (concept, question, look back, key quote, insight, example, pushback, connection, action, highlight) or null for user-made ones, hidden flag. See [ADR 0003](adr/0003-book-notebook-export.md).
+- **Category**: id, name, colour swatch + hex (blue = Concept, yellow = Idea, red = Question by default; user-changeable, one colour per category), sort order, `builtInKind` (concept, idea, question, look back, key quote, example, pushback, connection, action, highlight) or null for user-made ones, hidden flag. See [ADR 0003](adr/0003-book-notebook-export.md).
 - **Annotation**: id, document id, anchor, kind (`highlight`, `underline`, `note`, `ink`), **category id** (defaults to Highlight), colour, body text, ink data (`PKDrawing.dataRepresentation()`), optional `revisitBy` + `reason` (look backs), `isDone` (actions), `linkedConceptId` (examples), created/updated/deleted.
 - **Question**: id, text, answer (optional), status (`open`, `answered`), anchors (one or many), linked concepts.
 - **Concept**: id, name, definition, aliases; many-to-many with anchors, questions and other concepts (a small personal knowledge graph).
@@ -118,7 +129,7 @@ Rules:
 
 Full decision in [ADR 0003](adr/0003-book-notebook-export.md). In short:
 
-- One Markdown file per book (`Libri/Notebooks/<Title> — <Author>.md` in iCloud Drive): YAML front matter, a **Summary** section, then one section per category (Concepts, Questions, Look backs, Key quotes, Insights, Examples, Pushback, Connections, Actions, Highlights, Sketches), entries in reading order, each with a `libri://` deep link and the printed page label.
+- One Markdown file per book (`Libri/Notebooks/<Title> — <Author>.md` in iCloud Drive): YAML front matter, a **Summary** section, then one section per category (Concepts, Ideas, Questions, Look backs, Key quotes, Examples, Pushback, Connections, Actions, Highlights, Sketches), entries in reading order, each with a `libri://` deep link and the printed page label.
 - The database is the source of truth; the file is regenerated (on leaving a book, or on demand) and never parsed back.
 - Generation lives in `LibriKit` as a pure function `NotebookRenderer.render(book, annotations, summary) -> String`, easy to snapshot-test.
 - Summary = an always-present **extracted overview** (counts, top concepts, open questions, upcoming look backs) plus an optional **on-device written summary** from the Foundation Models framework.
@@ -137,6 +148,7 @@ Full decision in [ADR 0003](adr/0003-book-notebook-export.md). In short:
 **Phase 1: Reader MVP (local only)**
 - Library: import PDFs (file picker, drag and drop, share sheet), cover thumbnails, recent books.
 - Reader: PDFKit view, thumbnail sidebar, outline/TOC, remember last position, dark-mode page inversion.
+- Book-first layout: sidebars and inspector closed by default on every platform; toggles in toolbar and View menu.
 - Mac: single-page / two-page switch (toolbar + View menu, ⌘1 / ⌘2), cover-alone option, remembered per book.
 - GRDB database with migrations, Document table, reading position.
 
@@ -147,7 +159,7 @@ Full decision in [ADR 0003](adr/0003-book-notebook-export.md). In short:
 - Ink drawing with PencilKit.
 
 **Phase 3: Questions and concepts**
-- Category model and quick category picker on the selection menu (last-used first; 1 to 9 shortcuts on Mac).
+- Category model with colour-coded highlights: blue Concept, yellow Idea, red Question (needs clarification), plus the other categories; coloured-dot picker on the selection menu, 1 to 9 shortcuts on Mac; colours customisable in Settings.
 - "Ask a question", "Add concept", "Look back" and the other categories from any selection; link to existing concepts.
 - Questions list (open / answered), concept pages showing every passage and question linked to them, upcoming look backs.
 - **Notebook export:** per-book Markdown grouped by category with deep links and the extracted overview, auto-written to `Libri/Notebooks/`, plus an in-app Notebook tab.
