@@ -1,6 +1,8 @@
 # Libri
 
-A native macOS and iPhone PDF reader for active study: annotate, draw, and write questions and concepts linked to the page. Built entirely in Swift (SwiftUI, PDFKit, PencilKit, GRDB/SQLite, CloudKit).
+<img src="Design/icon/libri-icon-1024.png" width="128" align="right" alt="Libri icon">
+
+A native macOS and iPhone PDF reader for active study. Highlight in colour-coded categories (blue concept, yellow idea, red question), write notes and questions right next to the text, search everything, and get a Markdown notebook of each book. Built entirely in Swift (SwiftUI, PDFKit, GRDB/SQLite). Your PDFs are never modified.
 
 ## What works today (v0.1)
 
@@ -35,7 +37,7 @@ Tests:
 xcodebuild -scheme Libri -destination 'platform=macOS' test   # reader: highlighting, layouts, export
 ```
 
-To run on a real iPhone, set your Apple ID team under Signing & Capabilities.
+To run on a real iPhone, set your Apple ID team under Signing & Capabilities (and change the bundle identifier in `project.yml` if Xcode says it is taken).
 
 ## Layout
 
@@ -49,3 +51,7 @@ To run on a real iPhone, set your Apple ID team under Signing & Capabilities.
 - Architecture: [docs/adr/0002-swift-only.md](docs/adr/0002-swift-only.md) (supersedes [0001](docs/adr/0001-architecture.md))
 - Markdown notebook export and summary: [docs/adr/0003-book-notebook-export.md](docs/adr/0003-book-notebook-export.md)
 - Research and roadmap: [docs/research.md](docs/research.md)
+
+## License
+
+[MIT](LICENSE)
