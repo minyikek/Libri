@@ -414,11 +414,16 @@ final class ReaderModel {
     func refreshTheme() {
         guard let view = pdfView else { return }
         view.backgroundColor = app.readingTheme.surround
+        // Swapping the document is what makes PDFKit drop its cached page tiles. Keep the reader's
+        // zoom and place across it: resetting to "fit" here left zoom stuck until the book reopened.
         let destination = view.currentDestination
         let page = view.currentPage
+        let fitsToWindow = view.autoScales
+        let scale = view.scaleFactor
         view.document = nil
         view.document = document
-        applyLayout(keepPage: false)
+        view.autoScales = fitsToWindow
+        if !fitsToWindow { view.scaleFactor = scale }
         if let destination, destination.page != nil { view.go(to: destination) } else if let page { view.go(to: page) }
     }
 

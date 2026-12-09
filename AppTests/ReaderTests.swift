@@ -357,6 +357,37 @@ final class ReaderTests: XCTestCase {
         print("THEME_PNG", url.path)
     }
 
+    func testChangingPageToneKeepsZoomWorking() throws {
+        let (reader, view) = openReader(try importSample())
+        app.activeReader = reader
+        #if os(macOS)
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1000, height: 800), styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = view
+        #else
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        window.addSubview(view)
+        #endif
+        _ = window
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        view.zoomIn(nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        let zoomed = view.scaleFactor
+        app.readingTheme = .night
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(view.scaleFactor, zoomed, accuracy: 0.01, "changing tone keeps your zoom")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        // Zoom the way a person does (⌘+ / pinch both go through zoomIn), then let layout run.
+        let fit = view.scaleFactor
+        view.zoomIn(nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertGreaterThan(view.scaleFactor, fit * 1.1, "zoom in still works after changing tone")
+        view.zoomOut(nil); view.zoomOut(nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        XCTAssertLessThan(view.scaleFactor, fit * 0.95, "zoom out still works after changing tone")
+        _ = reader
+        app.readingTheme = .eInk
+    }
+
     func testThemeKeyCyclesAndIsRemembered() throws {
         app.readingTheme = .original
         app.cycleReadingTheme()
