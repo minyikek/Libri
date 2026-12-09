@@ -8,8 +8,12 @@ import Observation
 @Observable
 final class AppModel {
     let store: LibriStore
+    /// The PDFs: "Books" inside the notebooks folder, so the books and their Markdown notebooks sit
+    /// together (and travel together if Documents is synced with iCloud Drive).
     let booksDirectory: URL
     let notebooksDirectory: URL
+    /// Where books were kept before (Application Support/Libri/Books). Still read as a fallback.
+    let legacyBooksDirectory: URL?
 
     private(set) var books: [Book] = []
     private(set) var categories: [LibriKit.Category] = Category.builtIns
@@ -58,6 +62,7 @@ final class AppModel {
         self.store = store
         self.booksDirectory = booksDirectory
         self.notebooksDirectory = notebooksDirectory
+        self.legacyBooksDirectory = nil
         try? FileManager.default.createDirectory(at: booksDirectory, withIntermediateDirectories: true)
         categories = (try? store.categories()) ?? Category.builtIns
         PageStyle.current = .init(theme: readingTheme, matte: matteTexture)
@@ -68,27 +73,33 @@ final class AppModel {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Libri", isDirectory: true)
-        booksDirectory = support.appendingPathComponent("Books", isDirectory: true)
-        // Visible to the user: ~/Documents/Libri Notebooks on Mac, Files ▸ On My iPhone ▸ Libri ▸ Notebooks on iPhone.
-        let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        #if os(macOS)
-        notebooksDirectory = documents.appendingPathComponent("Libri Notebooks", isDirectory: true)
-        #else
-        notebooksDirectory = documents.appendingPathComponent("Notebooks", isDirectory: true)
-        #endif
+        try? fm.createDirectory(at: support, withIntermediateDirectories: true)
+        let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        if isTesting {
+            // Unit tests: never touch the real library or ~/Documents.
+            let tmp = fm.temporaryDirectory.appendingPathComponent("LibriTests-\(UUID().uuidString)", isDirectory: true)
+            notebooksDirectory = tmp.appendingPathComponent("Notebooks", isDirectory: true)
+            legacyBooksDirectory = nil
+        } else {
+            // Visible to the user: ~/Documents/Libri Notebooks on Mac, Files ▸ On My iPhone ▸ Libri ▸ Notebooks on iPhone.
+            let documents = fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            #if os(macOS)
+            notebooksDirectory = documents.appendingPathComponent("Libri Notebooks", isDirectory: true)
+            #else
+            notebooksDirectory = documents.appendingPathComponent("Notebooks", isDirectory: true)
+            #endif
+            legacyBooksDirectory = support.appendingPathComponent("Books", isDirectory: true)
+        }
+        booksDirectory = notebooksDirectory.appendingPathComponent("Books", isDirectory: true)
         try? fm.createDirectory(at: booksDirectory, withIntermediateDirectories: true)
-        // The Notebooks folder is created on first export, so launching never touches ~/Documents.
 
         do {
-            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
-                store = try LibriStore() // unit tests: never touch the real library
-            } else {
-                store = try LibriStore(path: support.appendingPathComponent("libri.sqlite").path)
-            }
+            store = isTesting ? try LibriStore() : try LibriStore(path: support.appendingPathComponent("libri.sqlite").path)
         } catch {
             fatalError("Could not open Libri database: \(error)")
         }
         PageStyle.current = .init(theme: readingTheme, matte: matteTexture)
+        if let legacyBooksDirectory { moveBooks(from: legacyBooksDirectory) }
         startObserving()
     }
 
@@ -161,7 +172,51 @@ final class AppModel {
     // MARK: Library
 
     func fileURL(for book: Book) -> URL {
-        booksDirectory.appendingPathComponent(book.fileName)
+        let url = booksDirectory.appendingPathComponent(book.fileName)
+        // A book that couldn't be moved yet is still read from the old folder.
+        if let legacy = legacyBooksDirectory?.appendingPathComponent(book.fileName),
+           !FileManager.default.fileExists(atPath: url.path), FileManager.default.fileExists(atPath: legacy.path) {
+            return legacy
+        }
+        return url
+    }
+
+    /// "Title — Author.pdf", made unique within the Books folder (and among the library's books).
+    func readableFileName(title: String, author: String?, excludingBookID: UUID? = nil) -> String {
+        let probe = Book(title: title, author: author, contentHash: "", fileName: "", pageCount: 0)
+        let base = String(NotebookRenderer.fileName(for: probe).dropLast(2)) // "Title — Author."
+        let taken = Set(((try? store.allBooks()) ?? []).filter { $0.id != excludingBookID }.map { $0.fileName.lowercased() })
+        var candidate = base + "pdf"
+        var n = 2
+        while taken.contains(candidate.lowercased())
+                || FileManager.default.fileExists(atPath: booksDirectory.appendingPathComponent(candidate).path) {
+            candidate = "\(base.dropLast()) (\(n)).pdf"
+            n += 1
+        }
+        return candidate
+    }
+
+    /// One-time move of the PDFs from the old private folder into the Books folder, renaming
+    /// "UUID.pdf" to "Title — Author.pdf". Anything that can't be moved is left where it was
+    /// (and still opens from there).
+    func moveBooks(from legacy: URL) {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: legacy.path), let books = try? store.allBooks() else { return }
+        for var book in books {
+            let old = legacy.appendingPathComponent(book.fileName)
+            guard fm.fileExists(atPath: old.path) else { continue }
+            let name = readableFileName(title: book.title, author: book.author, excludingBookID: book.id)
+            do {
+                try fm.moveItem(at: old, to: booksDirectory.appendingPathComponent(name))
+                book.fileName = name
+                try store.save(book)
+            } catch {
+                lastError = "Couldn’t move “\(book.title)” to the Books folder: \(error.localizedDescription)"
+            }
+        }
+        // Remove the old folder once it's empty (ignoring Finder's .DS_Store).
+        let left = ((try? fm.contentsOfDirectory(atPath: legacy.path)) ?? []).filter { $0 != ".DS_Store" }
+        if left.isEmpty { try? fm.removeItem(at: legacy) }
     }
 
     /// Copies a PDF into the library. Returns the existing book if the same file was imported before.
@@ -174,9 +229,10 @@ final class AppModel {
             let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
             if var existing = try store.book(contentHash: hash) {
                 // Same PDF as before. If it was removed, bring it back with all its notes.
-                let file = fileURL(for: existing)
-                if !FileManager.default.fileExists(atPath: file.path) {
-                    try data.write(to: file, options: .atomic)
+                if !FileManager.default.fileExists(atPath: fileURL(for: existing).path) {
+                    existing.fileName = readableFileName(title: existing.title, author: existing.author, excludingBookID: existing.id)
+                    try data.write(to: booksDirectory.appendingPathComponent(existing.fileName), options: .atomic)
+                    try store.save(existing)
                 }
                 if existing.removedAt != nil {
                     try store.restoreBook(id: existing.id)
@@ -197,7 +253,7 @@ final class AppModel {
             let title = (metaTitle?.isEmpty == false ? metaTitle! : url.deletingPathExtension().lastPathComponent)
 
             let id = UUID()
-            let fileName = "\(id.uuidString).pdf"
+            let fileName = readableFileName(title: title, author: author?.isEmpty == true ? nil : author)
             try data.write(to: booksDirectory.appendingPathComponent(fileName), options: .atomic)
             let book = Book(id: id, title: title, author: author?.isEmpty == true ? nil : author,
                             contentHash: hash, fileName: fileName, pageCount: document.pageCount)
