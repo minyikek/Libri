@@ -134,6 +134,11 @@ public final class LibriStore: Sendable {
         }
     }
 
+    /// Every book, including removed ones (whose notes are kept).
+    public func allBooks() throws -> [Book] {
+        try writer.read { db in try Book.fetchAll(db) }
+    }
+
     public func book(id: UUID) throws -> Book? {
         try writer.read { db in try Book.fetchOne(db, key: id) }
     }

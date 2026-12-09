@@ -48,6 +48,34 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(again.id, book.id, "same file imports once")
     }
 
+    func testBooksGetReadableFileNamesInTheBooksFolder() throws {
+        let book = try importSample()
+        XCTAssertEqual(book.fileName, "Systems Sampler — Libri Test.pdf")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app.booksDirectory.appendingPathComponent(book.fileName).path))
+        XCTAssertEqual(app.readableFileName(title: "Systems Sampler", author: "Libri Test"),
+                       "Systems Sampler — Libri Test (2).pdf", "names never collide")
+    }
+
+    func testOldLibraryIsMovedIntoTheBooksFolder() throws {
+        // A book stored the old way: "UUID.pdf" in a private folder.
+        let legacy = tmp.appendingPathComponent("OldBooks", isDirectory: true)
+        try FileManager.default.createDirectory(at: legacy, withIntermediateDirectories: true)
+        let source = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "systems-sampler", withExtension: "pdf"))
+        let id = UUID()
+        try FileManager.default.copyItem(at: source, to: legacy.appendingPathComponent("\(id.uuidString).pdf"))
+        try app.store.save(Book(id: id, title: "Old Book", author: nil, contentHash: "x",
+                                fileName: "\(id.uuidString).pdf", pageCount: 6))
+
+        app.moveBooks(from: legacy)
+
+        let moved = try XCTUnwrap(app.store.book(id: id))
+        XCTAssertEqual(moved.fileName, "Old Book.pdf")
+        XCTAssertNotNil(PDFDocument(url: app.fileURL(for: moved)), "opens from the new place")
+        XCTAssertEqual(app.fileURL(for: moved).deletingLastPathComponent().standardizedFileURL,
+                       app.booksDirectory.standardizedFileURL)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacy.path), "empty old folder is removed")
+    }
+
     func testHighlightAsConceptSavesAnchorAndDrawsBlue() throws {
         let book = try importSample()
         let (reader, view) = openReader(book)
